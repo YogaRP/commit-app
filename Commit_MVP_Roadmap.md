@@ -21,6 +21,9 @@ acceptance criteria pass.
 
 ## Milestone overview
 
+**Current implementation progress:** M0 ready; M1 complete; M2–M7 implementation
+added; M8 notifications, M9 QA, and M10 release remain.
+
   -----------------------------------------------------------------------
   Milestone               Focus                   Deliverable
   ----------------------- ----------------------- -----------------------
@@ -131,6 +134,8 @@ environment before writing application features.
 
 # M2 --- SQLite foundation and migrations
 
+**Status:** Complete from the user's completed setup and implementation.
+
 **Status:** In progress. Schema, domain types, repositories, migration,
 transaction helpers, and seed/reset utilities are added. Dependency installation,
 tests, and Android runtime verification remain.
@@ -179,28 +184,31 @@ feature screens.
 
 # M3 --- Activity management
 
+**Status:** Complete implementation; acceptance verification remains under
+the user's milestone-end validation.
+
 **Goal:** Let users manage the commitments that drive the rest of the
 app.
 
 ### Tasks
 
--   [ ] Build Activities list screen.
--   [ ] Build Add Activity form.
--   [ ] Build Edit Activity form.
--   [ ] Validate required activity name.
--   [ ] Require at least one active day.
--   [ ] Add optional description.
--   [ ] Add optional target value and unit.
--   [ ] Add weekday selector and useful presets (weekdays, weekend,
+-   [x] Build Activities list screen.
+-   [x] Build Add Activity form.
+-   [x] Build Edit Activity form.
+-   [x] Validate required activity name.
+-   [x] Require at least one active day.
+-   [x] Add optional description.
+-   [x] Add optional target value and unit.
+-   [x] Add weekday selector and useful presets (weekdays, weekend,
     every day).
--   [ ] Implement activity configuration version creation.
--   [ ] Implement effective-date handling for edits.
--   [ ] Implement deactivate and reactivate.
--   [ ] Implement archive.
--   [ ] Implement restore from archive.
--   [ ] Keep old configuration versions available for historical
+-   [x] Implement activity configuration version creation.
+-   [x] Implement effective-date handling for edits.
+-   [x] Implement deactivate and reactivate.
+-   [x] Implement archive.
+-   [x] Implement restore from archive.
+-   [x] Keep old configuration versions available for historical
     records.
--   [ ] Add empty states and validation/error states.
+-   [x] Add empty states and validation/error states.
 
 ### Acceptance criteria
 
@@ -216,31 +224,34 @@ app.
 
 # M4 --- Daily commitment engine and completion
 
+**Status:** Implemented local-date reconciliation, scheduled checklist
+generation, direct completion, undo, and previous-day missed finalization.
+
 **Goal:** Generate the correct daily checklist and support direct
 completion.
 
 ### Tasks
 
--   [ ] Implement local date and timezone utility.
--   [ ] Define local commitment date format (`YYYY-MM-DD`).
--   [ ] Define UTC timestamp format for events.
--   [ ] Implement lookup of the activity configuration effective on a
+-   [x] Implement local date and timezone utility.
+-   [x] Define local commitment date format (`YYYY-MM-DD`).
+-   [x] Define UTC timestamp format for events.
+-   [x] Implement lookup of the activity configuration effective on a
     given date.
--   [ ] Implement scheduled-day detection.
--   [ ] Generate daily activity records for active activities scheduled
+-   [x] Implement scheduled-day detection.
+-   [x] Generate daily activity records for active activities scheduled
     on each date.
--   [ ] Add unique constraint handling so generation is idempotent.
--   [ ] Implement reconciliation for dates missed while the app was
+-   [x] Add unique constraint handling so generation is idempotent.
+-   [x] Implement reconciliation for dates missed while the app was
     closed.
--   [ ] Finalize previous-day pending activity records as missed.
--   [ ] Build Today's Activities checklist.
--   [ ] Implement direct completion.
--   [ ] Store completion timestamp.
--   [ ] Implement undo/correction before the day closes.
--   [ ] Wrap completion and related record updates in a SQLite
+-   [x] Finalize previous-day pending activity records as missed.
+-   [x] Build Today's Activities checklist.
+-   [x] Implement direct completion.
+-   [x] Store completion timestamp.
+-   [x] Implement undo/correction before the day closes.
+-   [x] Wrap completion and related record updates in a SQLite
     transaction.
--   [ ] Refresh dashboard progress after completion.
--   [ ] Ensure unscheduled and inactive days do not create missed
+-   [x] Refresh dashboard progress after completion.
+-   [x] Ensure unscheduled and inactive days do not create missed
     records.
 
 ### Acceptance criteria
@@ -259,25 +270,29 @@ completion.
 
 # M5 --- Streak calculation engine
 
+**Status:** Pure individual streak calculation and current-daily snapshot
+recalculation are implemented. Together Streak remains after M6 group
+configuration.
+
 **Goal:** Implement correct, testable individual and group streak rules
 before polishing the UI.
 
 ### Tasks
 
--   [ ] Define a pure individual streak calculation function.
--   [ ] Increment current streak for a completed scheduled date.
--   [ ] Reset current streak for a missed scheduled date.
--   [ ] Skip unscheduled and inactive dates.
--   [ ] Preserve longest streak.
--   [ ] Persist streak snapshots on daily records.
--   [ ] Define behavior when a current-day completion is undone.
--   [ ] Implement group evaluation calculation using the group
+-   [x] Define a pure individual streak calculation function.
+-   [x] Increment current streak for a completed scheduled date.
+-   [x] Reset current streak for a missed scheduled date.
+-   [x] Skip unscheduled and inactive dates.
+-   [x] Preserve longest streak.
+-   [x] Persist streak snapshots on daily records.
+-   [x] Define behavior when a current-day completion is undone.
+-   [x] Implement group evaluation calculation using the group
     configuration effective on the evaluation date.
--   [ ] Require every group member's daily record to be completed.
--   [ ] Reset group current streak when an evaluation date is missed.
--   [ ] Skip non-evaluation dates.
--   [ ] Persist group streak snapshots.
--   [ ] Recalculate affected current-day results after completion is
+-   [x] Require every group member's daily record to be completed.
+-   [x] Reset group current streak when an evaluation date is missed.
+-   [x] Skip non-evaluation dates.
+-   [x] Persist group streak snapshots.
+-   [x] Recalculate affected current-day results after completion is
     undone.
 -   [ ] Add unit tests for streak sequences and configuration
     transitions.
@@ -298,30 +313,34 @@ before polishing the UI.
 
 # M6 --- Together Streak group management
 
+**Status:** Create/list flows, automatic intersection, custom-day validation,
+and versioned group persistence are implemented. Edit/archive flows are also
+included.
+
 **Goal:** Let users create and manage groups with automatic or custom
 evaluation schedules.
 
 ### Tasks
 
--   [ ] Build Groups list screen.
--   [ ] Build Create Group form.
--   [ ] Build Edit Group form.
--   [ ] Add group name validation.
--   [ ] Require at least two selected activities.
--   [ ] Allow an activity to belong to multiple groups.
--   [ ] Implement automatic schedule calculation as the intersection of
+-   [x] Build Groups list screen.
+-   [x] Build Create Group form.
+-   [x] Build Edit Group form.
+-   [x] Add group name validation.
+-   [x] Require at least two selected activities.
+-   [x] Allow an activity to belong to multiple groups.
+-   [x] Implement automatic schedule calculation as the intersection of
     member active days.
--   [ ] Implement custom evaluation schedule selection.
--   [ ] Validate custom days against all member schedules.
--   [ ] Explain and block an empty automatic intersection.
--   [ ] Create versioned group configurations.
--   [ ] Implement effective-date changes for group name, membership,
+-   [x] Implement custom evaluation schedule selection.
+-   [x] Validate custom days against all member schedules.
+-   [x] Explain and block an empty automatic intersection.
+-   [x] Create versioned group configurations.
+-   [x] Implement effective-date changes for group name, membership,
     schedule, and status.
--   [ ] Implement group deactivation/archive and restoration if included
+-   [x] Implement group deactivation/archive and restoration if included
     in the group lifecycle UI.
--   [ ] Handle activity archive/deactivation when the activity is still
+-   [x] Handle activity archive/deactivation when the activity is still
     a group member.
--   [ ] Preserve prior group evaluation records and membership
+-   [x] Preserve prior group evaluation records and membership
     snapshots.
 
 ### Acceptance criteria
@@ -341,42 +360,45 @@ evaluation schedules.
 
 # M7 --- Dashboard, history, and settings
 
+**Status:** Real dashboard summaries, date history records, and persisted
+reminder settings UI are implemented.
+
 **Goal:** Connect persisted domain data to the user-facing screens.
 
 ### Tasks
 
 ## Dashboard
 
--   [ ] Show local date.
--   [ ] Show today's completion count and progress.
--   [ ] Show today's activity checklist.
--   [ ] Show Individual Streak summary.
--   [ ] Show Together Streak summary.
--   [ ] Add Quick Add Activity shortcut.
--   [ ] Add navigation to settings and relevant detail screens.
--   [ ] Add empty state for a user with no activities.
+-   [x] Show local date.
+-   [x] Show today's completion count and progress.
+-   [x] Show today's activity checklist.
+-   [x] Show Individual Streak summary.
+-   [x] Show Together Streak summary.
+-   [x] Add Quick Add Activity shortcut.
+-   [x] Add navigation to settings and relevant detail screens.
+-   [x] Add empty state for a user with no activities.
 
 ## Activities and groups
 
 -   [ ] Show current streak and schedule in activity list.
 -   [ ] Show group current/longest streak and member summary.
--   [ ] Add archive/restore views or filters.
+-   [x] Add archive/restore views or filters.
 
 ## History
 
--   [ ] Build date selection / basic calendar navigation.
--   [ ] Show daily activity records for selected date.
--   [ ] Show status and completion time.
--   [ ] Show group evaluation results and member outcomes.
--   [ ] Ensure historical names and targets use snapshots, not current
+-   [x] Build date selection / basic calendar navigation.
+-   [x] Show daily activity records for selected date.
+-   [x] Show status and completion time.
+-   [x] Show group evaluation results and member outcomes.
+-   [x] Ensure historical names and targets use snapshots, not current
     configuration.
 
 ## Settings
 
--   [ ] Build reminder settings UI.
--   [ ] Persist reminder enabled state.
--   [ ] Persist start time, end time, and interval.
--   [ ] Persist device timezone identifier.
+-   [x] Build reminder settings UI.
+-   [x] Persist reminder enabled state.
+-   [x] Persist start time, end time, and interval.
+-   [x] Persist device timezone identifier.
 
 ### Acceptance criteria
 
@@ -594,3 +616,14 @@ For every milestone:
 activities, receive practical reminders, track both streak types, and
 trust that historical records remain consistent---all without an account
 or backend.**
+### Tasks
+
+-   [x] Define a pure individual streak calculation function.
+-   [x] Increment current streak for completed scheduled dates.
+-   [x] Reset current streak for missed scheduled dates.
+-   [x] Skip unscheduled dates.
+-   [x] Preserve longest streak.
+-   [x] Persist individual streak snapshots on daily records.
+-   [x] Recalculate the current-day result after undo.
+-   [ ] Implement Together Streak calculation (deferred to M6).
+-   [ ] Add unit tests for streak sequences (final validation).

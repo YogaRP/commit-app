@@ -32,6 +32,13 @@ schema migration version 1, and provides repositories and a development seed
 utility. Database tests and device verification still require the dependency
 and Android runtime to be available.
 
+## M3 activity management
+
+The Activities screen now lists active, inactive, and archived activities.
+Add and edit routes support names, descriptions, targets, weekday schedules,
+presets, lifecycle changes, and prospective effective dates. Configuration
+edits create versioned snapshots rather than deleting previous history.
+
 ## Confirmed MVP defaults
 
 - Platform: Android only

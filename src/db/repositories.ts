@@ -71,6 +71,70 @@ export const activityConfigRepository = {
       }
     });
   },
+
+  async getEffective(activityId: string, date: string) {
+    const { getDatabase } = await import("./client");
+    const db = await getDatabase();
+    return db.getFirstAsync<
+      ActivityConfigVersion & {
+        days: number[];
+      }
+    >(
+      `SELECT *
+       FROM activity_config_versions
+       WHERE activity_id = ?
+         AND effective_from <= ?
+         AND (effective_to IS NULL OR effective_to > ?)
+       ORDER BY effective_from DESC, version DESC
+       LIMIT 1`,
+      activityId,
+      date,
+      date
+    );
+  },
+
+  async getDays(configVersionId: string): Promise<number[]> {
+    const { getDatabase } = await import("./client");
+    const db = await getDatabase();
+    const rows = await db.getAllAsync<{ day_of_week: number }>(
+      `SELECT day_of_week FROM activity_config_days
+       WHERE config_version_id = ?
+       ORDER BY day_of_week`,
+      configVersionId
+    );
+    return rows.map((row) => row.day_of_week);
+  },
+
+  async listWithVersions(): Promise<
+    Array<Activity & { config: ActivityConfigVersion | null; days: number[] }>
+  > {
+    const { getDatabase } = await import("./client");
+    const db = await getDatabase();
+    const activities = await db.getAllAsync<Activity>(
+      "SELECT id, created_at, updated_at FROM activities ORDER BY created_at DESC"
+    );
+
+    const result = [];
+    for (const activity of activities) {
+      const config = await db.getFirstAsync<ActivityConfigVersion>(
+        `SELECT * FROM activity_config_versions
+         WHERE activity_id = ?
+         ORDER BY effective_from DESC, version DESC
+         LIMIT 1`,
+        activity.id
+      );
+      const days = config
+        ? (await db.getAllAsync<{ day_of_week: number }>(
+            `SELECT day_of_week FROM activity_config_days
+             WHERE config_version_id = ?
+             ORDER BY day_of_week`,
+            config.id
+          )).map((row) => row.day_of_week)
+        : [];
+      result.push({ ...activity, config, days });
+    }
+    return result;
+  },
 };
 
 export const groupRepository = {
