@@ -19,36 +19,49 @@ import { getDatabase } from "@/db/client";
 
 export default function HomeScreen() {
   const [commitments, setCommitments] = useState<DailyActivityRecord[]>([]);
-  const [individualStreak, setIndividualStreak] = useState({ current: 0, longest: 0 });
+  const [individualStreak, setIndividualStreak] = useState({
+    current: 0,
+    longest: 0,
+  });
   const [groupStreak, setGroupStreak] = useState({ current: 0, longest: 0 });
 
   const refresh = useCallback(() => {
-    getTodayCommitments().then(setCommitments).catch(() => setCommitments([]));
+    getTodayCommitments()
+      .then(setCommitments)
+      .catch(() => setCommitments([]));
   }, []);
 
   useFocusEffect(
     useCallback(() => {
       refresh();
-    }, [refresh])
+    }, [refresh]),
   );
 
   useEffect(() => {
-    getDatabase().then(async (db) => {
-      const individual = await db.getFirstAsync<{ current: number; longest: number }>(
-        `SELECT COALESCE(MAX(current_streak_after), 0) AS current,
+    getDatabase()
+      .then(async (db) => {
+        const individual = await db.getFirstAsync<{
+          current: number;
+          longest: number;
+        }>(
+          `SELECT COALESCE(MAX(current_streak_after), 0) AS current,
                 COALESCE(MAX(longest_streak_after), 0) AS longest
          FROM daily_activity_records
-         WHERE commitment_date = (SELECT MAX(commitment_date) FROM daily_activity_records)`
-      );
-      const group = await db.getFirstAsync<{ current: number; longest: number }>(
-        `SELECT COALESCE(MAX(current_streak_after), 0) AS current,
+         WHERE commitment_date = (SELECT MAX(commitment_date) FROM daily_activity_records)`,
+        );
+        const group = await db.getFirstAsync<{
+          current: number;
+          longest: number;
+        }>(
+          `SELECT COALESCE(MAX(current_streak_after), 0) AS current,
                 COALESCE(MAX(longest_streak_after), 0) AS longest
          FROM daily_group_records
-         WHERE evaluation_date = (SELECT MAX(evaluation_date) FROM daily_group_records)`
-      );
-      setIndividualStreak(individual ?? { current: 0, longest: 0 });
-      setGroupStreak(group ?? { current: 0, longest: 0 });
-    }).catch(() => undefined);
+         WHERE evaluation_date = (SELECT MAX(evaluation_date) FROM daily_group_records)`,
+        );
+        setIndividualStreak(individual ?? { current: 0, longest: 0 });
+        setGroupStreak(group ?? { current: 0, longest: 0 });
+      })
+      .catch(() => undefined);
   }, [commitments]);
 
   const toggle = async (record: DailyActivityRecord) => {
@@ -60,14 +73,23 @@ export default function HomeScreen() {
     refresh();
   };
 
-  const completedCount = commitments.filter((item) => item.status === "completed").length;
+  const completedCount = commitments.filter(
+    (item) => item.status === "completed",
+  ).length;
 
   return (
     <Screen>
       <SafeAreaView style={styles.safeArea}>
-        <Pressable style={styles.header} onPress={() => router.push("/settings")}>
-          <ThemedText type="title" style={styles.title}>Today</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">Settings</ThemedText>
+        <Pressable
+          style={styles.header}
+          onPress={() => router.push("/settings")}
+        >
+          <ThemedText type="title" style={styles.title}>
+            Today
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Settings
+          </ThemedText>
         </Pressable>
         <Card>
           <ThemedText themeColor="textSecondary">
@@ -77,7 +99,8 @@ export default function HomeScreen() {
         <Card>
           <ThemedText type="smallBold">Individual streak</ThemedText>
           <ThemedText themeColor="textSecondary" type="small">
-            Current {individualStreak.current} · Longest {individualStreak.longest}
+            Current {individualStreak.current} · Longest{" "}
+            {individualStreak.longest}
           </ThemedText>
         </Card>
         <Card>
@@ -99,21 +122,26 @@ export default function HomeScreen() {
                 styles.checklistItem,
                 record.status === "completed" && styles.checklistCompleted,
               ]}
-              onPress={() => toggle(record)}>
+              onPress={() => toggle(record)}
+            >
               <ThemedText
                 type="smallBold"
-                style={record.status === "completed" && styles.completedText}>
+                style={record.status === "completed" && styles.completedText}
+              >
                 {record.activity_name_snapshot}
               </ThemedText>
               <ThemedText themeColor="textSecondary" type="small">
-                {record.status === "completed" ? "Completed" : "Tap to complete"}
+                {record.status === "completed"
+                  ? "Completed"
+                  : "Tap to complete"}
               </ThemedText>
             </Pressable>
           ))
         )}
         <Pressable
           style={styles.quickAdd}
-          onPress={() => router.push("/activities/new")}>
+          onPress={() => router.push({ pathname: "/activities/new" })}
+        >
           <ThemedText type="smallBold">Quick Add Activity</ThemedText>
         </Pressable>
       </SafeAreaView>

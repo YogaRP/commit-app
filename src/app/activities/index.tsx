@@ -21,20 +21,33 @@ export default function ActivitiesScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      listActivities().then(setActivities).catch(() => setActivities([]));
-    }, [])
+      listActivities()
+        .then(setActivities)
+        .catch(() => setActivities([]));
+    }, []),
   );
 
   const active = activities.filter((item) => item.config?.status === "active");
-  const archived = activities.filter((item) => item.config?.status === "archived");
-  const inactive = activities.filter((item) => item.config?.status === "inactive");
+  const archived = activities.filter(
+    (item) => item.config?.status === "archived",
+  );
+  const inactive = activities.filter(
+    (item) => item.config?.status === "inactive",
+  );
 
   return (
     <Screen>
       <View style={styles.header}>
-        <ThemedText type="title" style={styles.title}>Activities</ThemedText>
-        <Pressable style={styles.addButton} onPress={() => router.push("/activities/new")}>
-          <ThemedText type="smallBold">Add</ThemedText>
+        <ThemedText type="title" style={styles.title}>
+          Activities
+        </ThemedText>
+        <Pressable
+          style={styles.addButton}
+          onPress={() => router.push({ pathname: "/activities/new" })}
+        >
+          <ThemedText type="smallBold">
+            Add
+          </ThemedText>
         </Pressable>
       </View>
       <ScrollView contentContainerStyle={styles.list}>
@@ -61,14 +74,21 @@ export default function ActivitiesScreen() {
                     <Pressable
                       key={item.id}
                       style={styles.card}
-                      onPress={() => router.push(`/activities/${item.id}`)}>
+                      onPress={() =>
+                        router.push({
+                          pathname: "/activities/[id]",
+                          params: { id: item.id },
+                        })
+                      }
+                    >
                       <View style={styles.cardText}>
                         <ThemedText type="subtitle" style={styles.activityName}>
                           {item.config?.name ?? "Unnamed activity"}
                         </ThemedText>
                         {item.config?.target_value != null ? (
                           <ThemedText themeColor="textSecondary" type="small">
-                            {item.config.target_value} {item.config.target_unit ?? ""}
+                            {item.config.target_value}{" "}
+                            {item.config.target_unit ?? ""}
                           </ThemedText>
                         ) : null}
                         <ThemedText themeColor="textSecondary" type="small">

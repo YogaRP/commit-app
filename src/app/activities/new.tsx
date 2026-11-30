@@ -29,7 +29,7 @@ export default function NewActivityScreen() {
     setActiveDays((current) =>
       current.includes(day)
         ? current.filter((item) => item !== day)
-        : [...current, day].sort()
+        : [...current, day].sort(),
     );
   };
 
@@ -45,7 +45,9 @@ export default function NewActivityScreen() {
       });
       router.back();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not create activity.");
+      setError(
+        caught instanceof Error ? caught.message : "Could not create activity.",
+      );
     }
   };
 
@@ -53,7 +55,8 @@ export default function NewActivityScreen() {
     <Screen>
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
         <ScrollView contentContainerStyle={styles.form}>
           <ThemedText type="subtitle">New activity</ThemedText>
           {error ? <ThemedText style={styles.error}>{error}</ThemedText> : null}
@@ -91,13 +94,22 @@ export default function NewActivityScreen() {
           </View>
           <ThemedText type="smallBold">Active days</ThemedText>
           <View style={styles.presets}>
-            <Pressable style={styles.preset} onPress={() => setActiveDays([1, 2, 3, 4, 5])}>
+            <Pressable
+              style={styles.preset}
+              onPress={() => setActiveDays([1, 2, 3, 4, 5])}
+            >
               <ThemedText type="small">Weekdays</ThemedText>
             </Pressable>
-            <Pressable style={styles.preset} onPress={() => setActiveDays([6, 7])}>
+            <Pressable
+              style={styles.preset}
+              onPress={() => setActiveDays([6, 7])}
+            >
               <ThemedText type="small">Weekend</ThemedText>
             </Pressable>
-            <Pressable style={styles.preset} onPress={() => setActiveDays([1, 2, 3, 4, 5, 6, 7])}>
+            <Pressable
+              style={styles.preset}
+              onPress={() => setActiveDays([1, 2, 3, 4, 5, 6, 7])}
+            >
               <ThemedText type="small">Every day</ThemedText>
             </Pressable>
           </View>
@@ -109,8 +121,12 @@ export default function NewActivityScreen() {
                 <Pressable
                   key={day}
                   style={[styles.day, selected && styles.daySelected]}
-                  onPress={() => toggleDay(dayNumber)}>
-                  <ThemedText type="small" style={selected && styles.dayTextSelected}>
+                  onPress={() => toggleDay(dayNumber)}
+                >
+                  <ThemedText
+                    type="small"
+                    style={selected && styles.dayTextSelected}
+                  >
                     {day}
                   </ThemedText>
                 </Pressable>

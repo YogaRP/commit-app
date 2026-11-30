@@ -21,7 +21,9 @@ export default function GroupsScreen() {
     <Screen>
       <View style={styles.header}>
         <ThemedText type="title" style={styles.title}>Groups</ThemedText>
-        <Pressable style={styles.addButton} onPress={() => router.push("/groups/new")}>
+        <Pressable
+          style={styles.addButton}
+          onPress={() => router.push({ pathname: "/groups/new" })}>
           <ThemedText type="smallBold">Add</ThemedText>
         </Pressable>
       </View>
@@ -36,7 +38,12 @@ export default function GroupsScreen() {
             <Pressable
               key={group.id}
               style={styles.card}
-              onPress={() => router.push(`/groups/${group.id}`)}>
+              onPress={() =>
+                router.push({
+                  pathname: "/groups/[id]",
+                  params: { id: group.id },
+                })
+              }>
               <ThemedText type="subtitle" style={styles.groupName}>
                 {group.config.name}
               </ThemedText>
