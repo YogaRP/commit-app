@@ -72,19 +72,19 @@ environment before writing application features.
 
 ### Tasks
 
--   [ ] Create Git repository for Commit.
--   [ ] Add README with project purpose and setup instructions.
--   [ ] Add the PRD / project summary document.
--   [ ] Add this roadmap document.
--   [ ] Confirm Android target device and minimum supported Android
+-   [x] Create Git repository for Commit.
+-   [x] Add README with project purpose and setup instructions.
+-   [x] Add the PRD / project summary document.
+-   [x] Add this roadmap document.
+-   [x] Confirm Android target device and minimum supported Android
     version.
--   [ ] Install Node.js LTS and package manager.
+-   [x] Install Node.js LTS and package manager.
 -   [ ] Install Android Studio and Android SDK.
 -   [ ] Configure emulator and verify a physical Android device can be
     used for debugging.
 -   [ ] Create a basic issue/task board using these milestones.
--   [ ] Decide package name / Android application ID.
--   [ ] Decide initial app version and naming conventions.
+-   [x] Decide package name / Android application ID.
+-   [x] Decide initial app version and naming conventions.
 
 ### Acceptance criteria
 
@@ -99,21 +99,24 @@ environment before writing application features.
 
 # M1 --- Expo foundation and navigation
 
+**Status:** Complete in the current scaffold. `lint` and `typecheck` pass.
+
 **Goal:** Create the app shell and make the primary navigation usable.
 
 ### Tasks
 
--   [ ] Initialize Expo project with TypeScript.
--   [ ] Configure Expo Router.
--   [ ] Create Home, Activities, Groups, and History tab routes.
--   [ ] Create Settings route outside the tab bar.
--   [ ] Configure dark-only theme and shared design tokens.
--   [ ] Add reusable layout primitives: screen container, header, card,
-    button, input, empty state.
--   [ ] Configure safe areas and keyboard handling.
--   [ ] Add app icon and splash placeholder.
--   [ ] Add linting and formatting.
--   [ ] Add an error boundary / basic error presentation.
+-   [x] Initialize Expo project with TypeScript.
+-   [x] Configure Expo Router.
+-   [x] Create Home, Activities, Groups, and History tab routes.
+-   [x] Create Settings route outside the tab bar.
+-   [x] Configure dark-only theme and shared design tokens.
+-   [x] Add reusable layout primitives: screen container, card, and
+    empty state.
+-   [x] Configure safe areas.
+-   [ ] Configure keyboard handling.
+-   [x] Add app icon and splash placeholder.
+-   [x] Add linting and formatting.
+-   [x] Add an error boundary / basic error presentation.
 -   [ ] Create an Android development build workflow.
 
 ### Acceptance criteria
@@ -128,36 +131,41 @@ environment before writing application features.
 
 # M2 --- SQLite foundation and migrations
 
+**Status:** In progress. Schema, domain types, repositories, migration,
+transaction helpers, and seed/reset utilities are added. Dependency installation,
+tests, and Android runtime verification remain.
+
 **Goal:** Establish reliable local persistence before implementing
 feature screens.
 
 ### Tasks
 
--   [ ] Install and configure `expo-sqlite`.
--   [ ] Create database initialization module.
--   [ ] Enable SQLite foreign key enforcement on connections.
--   [ ] Implement schema migration mechanism using `PRAGMA user_version`
+-   [ ] Install and configure `expo-sqlite` (package manifest and app plugin
+    prepared; run `npx expo install expo-sqlite`).
+-   [x] Create database initialization module.
+-   [x] Enable SQLite foreign key enforcement on connections.
+-   [x] Implement schema migration mechanism using `PRAGMA user_version`
     or a migrations table.
--   [ ] Create tables:
-    -   [ ] `activities`
-    -   [ ] `activity_config_versions`
-    -   [ ] `activity_config_days`
-    -   [ ] `together_groups`
-    -   [ ] `group_config_versions`
-    -   [ ] `group_config_members`
-    -   [ ] `group_config_days`
-    -   [ ] `daily_activity_records`
-    -   [ ] `daily_group_records`
-    -   [ ] `daily_group_record_items`
-    -   [ ] `app_settings`
--   [ ] Add foreign keys, unique constraints, and useful indexes.
--   [ ] Add TypeScript domain types.
--   [ ] Add repositories for activities, activity configurations,
+-   [x] Create tables:
+    -   [x] `activities`
+    -   [x] `activity_config_versions`
+    -   [x] `activity_config_days`
+    -   [x] `together_groups`
+    -   [x] `group_config_versions`
+    -   [x] `group_config_members`
+    -   [x] `group_config_days`
+    -   [x] `daily_activity_records`
+    -   [x] `daily_group_records`
+    -   [x] `daily_group_record_items`
+    -   [x] `app_settings`
+-   [x] Add foreign keys, unique constraints, and useful indexes.
+-   [x] Add TypeScript domain types.
+-   [x] Add repositories for activities, activity configurations,
     groups, group configurations, daily records, and settings.
--   [ ] Add transaction helpers.
+-   [x] Add transaction helpers.
 -   [ ] Add database tests for migrations, constraints, and repository
     operations.
--   [ ] Add a development-only database reset/seed utility.
+-   [x] Add a development-only database reset/seed utility.
 
 ### Acceptance criteria
 

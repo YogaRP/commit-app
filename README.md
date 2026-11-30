@@ -8,6 +8,30 @@ React Native, Expo Router, and SQLite.
 - [Project summary](./Commit_Project_Summary.md)
 - [MVP roadmap](./Commit_MVP_Roadmap.md)
 
+## M2 SQLite setup
+
+Before running or testing M2, install and link the SDK-compatible SQLite
+dependency:
+
+```sh
+npx expo install expo-sqlite
+npm install
+```
+
+Then run:
+
+```sh
+npx expo start
+npx expo run:android
+npm run lint
+npm run typecheck
+```
+
+The M2 database module initializes `commit.db`, enables foreign keys, applies
+schema migration version 1, and provides repositories and a development seed
+utility. Database tests and device verification still require the dependency
+and Android runtime to be available.
+
 ## Confirmed MVP defaults
 
 - Platform: Android only
