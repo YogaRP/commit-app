@@ -1,26 +1,12 @@
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
-import { Spacing } from "@/constants/theme";
 
 export function EmptyState({ title, message }: { title: string; message: string }) {
   return (
-    <View style={styles.container}>
+    <View className="min-h-[180px] items-center justify-center p-6">
       <ThemedText type="subtitle">{title}</ThemedText>
-      <ThemedText style={styles.message} themeColor="textSecondary">{message}</ThemedText>
+      <ThemedText className="mt-2 text-center" themeColor="textSecondary">{message}</ThemedText>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 180,
-    padding: Spacing.four,
-  },
-  message: {
-    textAlign: "center",
-    marginTop: Spacing.two,
-  },
-});

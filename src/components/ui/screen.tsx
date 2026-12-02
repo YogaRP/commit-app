@@ -1,16 +1,19 @@
 import { ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
-
-import { Colors, Spacing } from "@/constants/theme";
+import { View, type ViewStyle } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export function Screen({ children }: { children: ReactNode }) {
-  return <View style={styles.screen}>{children}</View>;
+  return (
+    <SafeAreaView
+      style={safeAreaStyle}
+      edges={["top", "left", "right", "bottom"]}
+    >
+      <View className="flex-1 bg-[#111318] px-4 pb-4 pt-2">{children}</View>
+    </SafeAreaView>
+  );
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: Colors.dark.background,
-    paddingHorizontal: Spacing.three,
-  },
-});
+const safeAreaStyle: ViewStyle = {
+  flex: 1,
+  backgroundColor: "#111318",
+};

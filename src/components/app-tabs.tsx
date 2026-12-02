@@ -1,50 +1,76 @@
-import { NativeTabs } from "expo-router/native-tabs";
-import { useColorScheme } from "react-native";
+import { Tabs } from "expo-router";
+import {
+  ChartNoAxesColumn,
+  House,
+  List,
+  UsersRound,
+} from "lucide-react-native";
+import { Platform } from "react-native";
 
-import { Colors } from "@/constants/theme";
+const activeColor = "#68E39B";
+const inactiveColor = "#AAB1BF";
 
 export default function AppTabs() {
-  const scheme = useColorScheme();
-  const colors = Colors[scheme === "dark" ? "dark" : "light"];
-
   return (
-    <NativeTabs
-      backgroundColor={colors.background}
-      indicatorColor={colors.backgroundElement}
-      labelStyle={{ selected: { color: colors.text } }}
-      tintColor="#8DA2FB"
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: activeColor,
+        tabBarInactiveTintColor: inactiveColor,
+        tabBarHideOnKeyboard: true,
+        tabBarStyle: {
+          height: Platform.OS === "android" ? 72 : 82,
+          paddingTop: 7,
+          paddingBottom: Platform.OS === "android" ? 6 : 20,
+          backgroundColor: "#111318",
+          borderTopColor: "#34363A",
+        },
+        tabBarLabelStyle: {
+          fontSize: 13,
+          fontWeight: "500",
+        },
+      }}
     >
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require("@/assets/images/tabIcons/home.png")}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="activities">
-        <NativeTabs.Trigger.Label>Activities</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require("@/assets/images/tabIcons/explore.png")}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="groups">
-        <NativeTabs.Trigger.Label>Groups</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require("@/assets/images/tabIcons/explore.png")}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="history">
-        <NativeTabs.Trigger.Label>History</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require("@/assets/images/tabIcons/explore.png")}
-          renderingMode="template"
-        />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: "Today",
+          tabBarIcon: ({ color, size, focused }) => (
+            <House size={size} color={color} fill={focused ? color : "none"} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="activities"
+        options={{
+          title: "Activities",
+          tabBarIcon: ({ color, size }) => (
+            <List size={size} color={color} strokeWidth={3} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="groups"
+        options={{
+          title: "Groups",
+          tabBarIcon: ({ color, size, focused }) => (
+            <UsersRound
+              size={size}
+              color={color}
+              fill={focused ? color : "none"}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="history"
+        options={{
+          title: "History",
+          tabBarIcon: ({ color, size }) => (
+            <ChartNoAxesColumn size={size} color={color} />
+          ),
+        }}
+      />
+    </Tabs>
   );
 }

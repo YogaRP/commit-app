@@ -1,18 +1,20 @@
 import { useCallback, useState } from "react";
-import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import {
+  router,
+  useFocusEffect,
+  useLocalSearchParams,
+} from "expo-router";
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   TextInput,
   View,
 } from "react-native";
 
 import { Screen } from "@/components/ui/screen";
 import { ThemedText } from "@/components/themed-text";
-import { Colors, Spacing } from "@/constants/theme";
 import {
   changeActivityStatus,
   listActivities,
@@ -20,6 +22,8 @@ import {
 } from "@/features/activities/activity-service";
 
 const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const inputClass =
+  "rounded-lg border border-[#343A46] bg-[#191C22] px-4 py-3 text-[#F4F6FB]";
 
 export default function EditActivityScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -28,7 +32,9 @@ export default function EditActivityScreen() {
   const [targetValue, setTargetValue] = useState("");
   const [targetUnit, setTargetUnit] = useState("");
   const [activeDays, setActiveDays] = useState<number[]>([]);
-  const [status, setStatus] = useState<"active" | "inactive" | "archived">("active");
+  const [status, setStatus] = useState<"active" | "inactive" | "archived">(
+    "active",
+  );
   const [error, setError] = useState("");
 
   useFocusEffect(
@@ -46,14 +52,14 @@ export default function EditActivityScreen() {
           setStatus(item.config.status);
         })
         .catch(() => setError("Could not load this activity."));
-    }, [id])
+    }, [id]),
   );
 
   const toggleDay = (day: number) => {
     setActiveDays((current) =>
       current.includes(day)
         ? current.filter((item) => item !== day)
-        : [...current, day].sort()
+        : [...current, day].sort(),
     );
   };
 
@@ -70,12 +76,14 @@ export default function EditActivityScreen() {
       });
       router.back();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not save activity.");
+      setError(
+        caught instanceof Error ? caught.message : "Could not save activity.",
+      );
     }
   };
 
   const setLifecycle = async (
-    nextStatus: "active" | "inactive" | "archived"
+    nextStatus: "active" | "inactive" | "archived",
   ) => {
     if (!id) return;
     setError("");
@@ -83,137 +91,125 @@ export default function EditActivityScreen() {
       await changeActivityStatus(id, nextStatus);
       setStatus(nextStatus);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not update activity.");
+      setError(
+        caught instanceof Error ? caught.message : "Could not update activity.",
+      );
     }
   };
 
   return (
     <Screen>
       <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView contentContainerStyle={styles.form}>
-          <ThemedText type="subtitle">Edit activity</ThemedText>
-          {error ? <ThemedText style={styles.error}>{error}</ThemedText> : null}
+        className="flex-1"
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <ScrollView className="flex-1">
+          <View className="gap-4 pb-8 pt-2">
+          <ThemedText type="subtitle" className="text-2xl leading-8">
+            Edit activity
+          </ThemedText>
+          {error ? <ThemedText className="text-[#FF8A8A]">{error}</ThemedText> : null}
           <TextInput
             value={name}
             onChangeText={setName}
             placeholder="Activity name"
-            placeholderTextColor={Colors.dark.textSecondary}
-            style={styles.input}
+            placeholderTextColor="#AAB1BF"
+            className={inputClass}
           />
           <TextInput
             value={description}
             onChangeText={setDescription}
             placeholder="Description (optional)"
-            placeholderTextColor={Colors.dark.textSecondary}
-            style={[styles.input, styles.multiline]}
+            placeholderTextColor="#AAB1BF"
+            className={`${inputClass} min-h-24`}
+            style={{ textAlignVertical: "top" }}
             multiline
           />
-          <View style={styles.targetRow}>
+          <View className="flex-row gap-2">
             <TextInput
               value={targetValue}
               onChangeText={setTargetValue}
               placeholder="Target"
-              placeholderTextColor={Colors.dark.textSecondary}
-              style={[styles.input, styles.targetInput]}
+              placeholderTextColor="#AAB1BF"
+              className={`${inputClass} flex-1`}
               keyboardType="decimal-pad"
             />
             <TextInput
               value={targetUnit}
               onChangeText={setTargetUnit}
               placeholder="Unit"
-              placeholderTextColor={Colors.dark.textSecondary}
-              style={[styles.input, styles.unitInput]}
+              placeholderTextColor="#AAB1BF"
+              className={`${inputClass} flex-1`}
             />
           </View>
-          <View style={styles.days}>
+          <View className="flex-row flex-wrap gap-2">
             {dayNames.map((day, index) => {
               const dayNumber = index + 1;
               const selected = activeDays.includes(dayNumber);
               return (
                 <Pressable
                   key={day}
-                  style={[styles.day, selected && styles.daySelected]}
-                  onPress={() => toggleDay(dayNumber)}>
-                  <ThemedText type="small" style={selected && styles.dayTextSelected}>
+                  className={`h-11 w-[52px] items-center justify-center rounded-lg border ${
+                    selected
+                      ? "border-[#8DA2FB] bg-[#8DA2FB]"
+                      : "border-[#343A46] bg-transparent"
+                  }`}
+                  onPress={() => toggleDay(dayNumber)}
+                >
+                  <ThemedText
+                    type="small"
+                    className={selected ? "text-[#0D1020]" : ""}
+                  >
                     {day}
                   </ThemedText>
                 </Pressable>
               );
             })}
           </View>
-          <Pressable style={styles.saveButton} onPress={save}>
-            <ThemedText type="smallBold">Save changes</ThemedText>
+          <Pressable
+            className="min-h-12 items-center justify-center rounded-lg bg-[#8DA2FB]"
+            onPress={save}
+          >
+            <ThemedText type="smallBold" className="text-[#0D1020]">
+              Save changes
+            </ThemedText>
           </Pressable>
           {status === "active" ? (
-            <Pressable style={styles.secondaryButton} onPress={() => setLifecycle("inactive")}>
+            <Pressable
+              className="min-h-12 items-center justify-center rounded-lg border border-[#343A46]"
+              onPress={() => setLifecycle("inactive")}
+            >
               <ThemedText type="smallBold">Deactivate</ThemedText>
             </Pressable>
           ) : null}
           {status === "inactive" ? (
-            <Pressable style={styles.secondaryButton} onPress={() => setLifecycle("active")}>
+            <Pressable
+              className="min-h-12 items-center justify-center rounded-lg border border-[#343A46]"
+              onPress={() => setLifecycle("active")}
+            >
               <ThemedText type="smallBold">Reactivate</ThemedText>
             </Pressable>
           ) : null}
           {status !== "archived" ? (
             <Pressable
-              style={[styles.secondaryButton, styles.dangerButton]}
-              onPress={() => setLifecycle("archived")}>
-              <ThemedText type="smallBold">Archive</ThemedText>
+              className="min-h-12 items-center justify-center rounded-lg border border-[#FF8A8A]"
+              onPress={() => setLifecycle("archived")}
+            >
+              <ThemedText type="smallBold" className="text-[#FF8A8A]">
+                Archive
+              </ThemedText>
             </Pressable>
           ) : (
-            <Pressable style={styles.secondaryButton} onPress={() => setLifecycle("active")}>
+            <Pressable
+              className="min-h-12 items-center justify-center rounded-lg border border-[#343A46]"
+              onPress={() => setLifecycle("active")}
+            >
               <ThemedText type="smallBold">Restore</ThemedText>
             </Pressable>
           )}
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  form: { gap: Spacing.three, paddingVertical: Spacing.three },
-  input: {
-    borderWidth: 1,
-    borderColor: "#343A46",
-    backgroundColor: Colors.dark.backgroundElement,
-    borderRadius: Spacing.two,
-    color: Colors.dark.text,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-  },
-  multiline: { minHeight: 96, textAlignVertical: "top" },
-  targetRow: { flexDirection: "row", gap: Spacing.two },
-  targetInput: { flex: 1 },
-  unitInput: { flex: 1 },
-  days: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
-  day: {
-    width: 52,
-    height: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: Spacing.two,
-    borderWidth: 1,
-    borderColor: "#343A46",
-  },
-  daySelected: { backgroundColor: "#8DA2FB", borderColor: "#8DA2FB" },
-  dayTextSelected: { color: "#0D1020" },
-  saveButton: {
-    alignItems: "center",
-    backgroundColor: "#8DA2FB",
-    borderRadius: Spacing.two,
-    paddingVertical: Spacing.three,
-  },
-  secondaryButton: {
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#343A46",
-    borderRadius: Spacing.two,
-    paddingVertical: Spacing.three,
-  },
-  dangerButton: { borderColor: "#FF8A8A" },
-  error: { color: "#FF8A8A" },
-});

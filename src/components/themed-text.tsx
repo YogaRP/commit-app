@@ -1,57 +1,62 @@
-import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
+import { Text, type TextProps } from 'react-native';
 
-import { Fonts, ThemeColor } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import type { ThemeColor } from '@/constants/theme';
 
 export type ThemedTextProps = TextProps & {
   type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code';
   themeColor?: ThemeColor;
+  className?: string;
 };
 
-export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
-  const theme = useTheme();
+const typeClasses = {
+  small: 'text-sm leading-5 font-medium',
+  smallBold: 'text-sm leading-5 font-bold',
+  default: 'text-base leading-6 font-medium',
+  title: 'text-5xl leading-[52px] font-semibold',
+  subtitle: 'text-[32px] leading-[44px] font-semibold',
+  link: 'text-sm leading-[30px]',
+  linkPrimary: 'text-sm leading-[30px]',
+  code: 'text-xs font-mono font-bold',
+} as const;
 
-  return <Text style={[{ color: theme[themeColor ?? 'text'] }, styles[type], style]} {...rest} />;
+const themeColorClasses: Record<ThemeColor, string> = {
+  text: 'text-[#F4F6FB]',
+  background: 'text-[#111318]',
+  backgroundElement: 'text-[#191C22]',
+  backgroundSelected: 'text-[#22262E]',
+  textSecondary: 'text-[#AAB1BF]',
+};
+
+export function ThemedText({
+  style,
+  type = 'default',
+  themeColor = 'text',
+  className,
+  ...rest
+}: ThemedTextProps) {
+  const hasTextColorClass = className
+    ?.split(/\s+/)
+    .some(
+      (name) =>
+        name.startsWith("text-[#") ||
+        /^text-(white|black|transparent|current|inherit|[a-z]+-\d{2,3})$/.test(
+          name,
+        ),
+    );
+  const resolvedColor =
+    hasTextColorClass
+      ? ""
+      : type === "linkPrimary"
+        ? "text-[#3c87f7]"
+        : themeColorClasses[themeColor];
+
+  return (
+    <Text
+      className={[resolvedColor, typeClasses[type], className]
+        .filter(Boolean)
+        .join(' ')}
+      style={style}
+      {...rest}
+    />
+  );
 }
-
-const styles = StyleSheet.create({
-  small: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: 500,
-  },
-  smallBold: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: 700,
-  },
-  default: {
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: 500,
-  },
-  title: {
-    fontSize: 48,
-    fontWeight: 600,
-    lineHeight: 52,
-  },
-  subtitle: {
-    fontSize: 32,
-    lineHeight: 44,
-    fontWeight: 600,
-  },
-  link: {
-    lineHeight: 30,
-    fontSize: 14,
-  },
-  linkPrimary: {
-    lineHeight: 30,
-    fontSize: 14,
-    color: '#3c87f7',
-  },
-  code: {
-    fontFamily: Fonts.mono,
-    fontWeight: Platform.select({ android: 700 }) ?? 500,
-    fontSize: 12,
-  },
-});

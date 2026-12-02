@@ -1,39 +1,28 @@
-import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
+import { Pressable, View } from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
-import { Colors, Spacing } from "@/constants/theme";
 
 export default function ErrorBoundary() {
   return (
-    <View style={styles.container}>
-      <ThemedText type="subtitle">Commit could not open this screen</ThemedText>
-      <ThemedText style={styles.message} themeColor="textSecondary">
+    <View className="flex-1 items-center justify-center bg-[#111318] p-6">
+      <ThemedText type="subtitle" className="text-center text-2xl leading-8">
+        Commit could not open this screen
+      </ThemedText>
+      <ThemedText
+        className="my-4 text-center"
+        themeColor="textSecondary"
+      >
         Please return home and try again.
       </ThemedText>
-      <Pressable style={styles.button} onPress={() => router.replace("/")}>
-        <ThemedText>Return home</ThemedText>
+      <Pressable
+        className="min-h-12 items-center justify-center rounded-lg bg-[#8DA2FB] px-4"
+        onPress={() => router.replace("/")}
+      >
+        <ThemedText type="smallBold" className="text-[#0D1020]">
+          Return home
+        </ThemedText>
       </Pressable>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: Colors.dark.background,
-    padding: Spacing.four,
-  },
-  message: {
-    marginVertical: Spacing.three,
-    textAlign: "center",
-  },
-  button: {
-    backgroundColor: "#8DA2FB",
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-  },
-});
