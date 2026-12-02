@@ -5,6 +5,16 @@ import {
   useLocalSearchParams,
 } from "expo-router";
 import {
+  Archive,
+  CalendarDays,
+  Check,
+  Circle,
+  Clock3,
+  RotateCcw,
+  Save,
+  Target,
+} from "lucide-react-native";
+import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -23,7 +33,7 @@ import {
 
 const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const inputClass =
-  "rounded-lg border border-[#343A46] bg-[#191C22] px-4 py-3 text-[#F4F6FB]";
+  "rounded-2xl border border-[#34363A] bg-[#111214] px-4 py-3.5 text-base text-[#F4F6FB]";
 
 export default function EditActivityScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -103,112 +113,205 @@ export default function EditActivityScreen() {
         className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <ScrollView className="flex-1">
-          <View className="gap-4 pb-8 pt-2">
-          <ThemedText type="subtitle" className="text-2xl leading-8">
-            Edit activity
-          </ThemedText>
-          {error ? <ThemedText className="text-[#FF8A8A]">{error}</ThemedText> : null}
-          <TextInput
-            value={name}
-            onChangeText={setName}
-            placeholder="Activity name"
-            placeholderTextColor="#AAB1BF"
-            className={inputClass}
-          />
-          <TextInput
-            value={description}
-            onChangeText={setDescription}
-            placeholder="Description (optional)"
-            placeholderTextColor="#AAB1BF"
-            className={`${inputClass} min-h-24`}
-            style={{ textAlignVertical: "top" }}
-            multiline
-          />
-          <View className="flex-row gap-2">
-            <TextInput
-              value={targetValue}
-              onChangeText={setTargetValue}
-              placeholder="Target"
-              placeholderTextColor="#AAB1BF"
-              className={`${inputClass} flex-1`}
-              keyboardType="decimal-pad"
-            />
-            <TextInput
-              value={targetUnit}
-              onChangeText={setTargetUnit}
-              placeholder="Unit"
-              placeholderTextColor="#AAB1BF"
-              className={`${inputClass} flex-1`}
-            />
-          </View>
-          <View className="flex-row flex-wrap gap-2">
-            {dayNames.map((day, index) => {
-              const dayNumber = index + 1;
-              const selected = activeDays.includes(dayNumber);
-              return (
-                <Pressable
-                  key={day}
-                  className={`h-11 w-[52px] items-center justify-center rounded-lg border ${
-                    selected
-                      ? "border-[#8DA2FB] bg-[#8DA2FB]"
-                      : "border-[#343A46] bg-transparent"
-                  }`}
-                  onPress={() => toggleDay(dayNumber)}
-                >
-                  <ThemedText
-                    type="small"
-                    className={selected ? "text-[#0D1020]" : ""}
-                  >
-                    {day}
-                  </ThemedText>
-                </Pressable>
-              );
-            })}
-          </View>
-          <Pressable
-            className="min-h-12 items-center justify-center rounded-lg bg-[#8DA2FB]"
-            onPress={save}
-          >
-            <ThemedText type="smallBold" className="text-[#0D1020]">
-              Save changes
-            </ThemedText>
-          </Pressable>
-          {status === "active" ? (
-            <Pressable
-              className="min-h-12 items-center justify-center rounded-lg border border-[#343A46]"
-              onPress={() => setLifecycle("inactive")}
-            >
-              <ThemedText type="smallBold">Deactivate</ThemedText>
-            </Pressable>
-          ) : null}
-          {status === "inactive" ? (
-            <Pressable
-              className="min-h-12 items-center justify-center rounded-lg border border-[#343A46]"
-              onPress={() => setLifecycle("active")}
-            >
-              <ThemedText type="smallBold">Reactivate</ThemedText>
-            </Pressable>
-          ) : null}
-          {status !== "archived" ? (
-            <Pressable
-              className="min-h-12 items-center justify-center rounded-lg border border-[#FF8A8A]"
-              onPress={() => setLifecycle("archived")}
-            >
-              <ThemedText type="smallBold" className="text-[#FF8A8A]">
-                Archive
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{ gap: 16, paddingTop: 8, paddingBottom: 24 }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View className="flex-row items-center gap-3">
+            <View className="h-11 w-11 items-center justify-center rounded-full bg-[#1D1E21]">
+              <Circle size={25} color="#68E39B" strokeWidth={2.5} />
+              <Check
+                size={15}
+                color="#68E39B"
+                strokeWidth={3}
+                style={{ position: "absolute" }}
+              />
+            </View>
+            <View className="flex-1">
+              <ThemedText type="title" className="text-[28px] leading-9">
+                Edit Activity
               </ThemedText>
-            </Pressable>
-          ) : (
-            <Pressable
-              className="min-h-12 items-center justify-center rounded-lg border border-[#343A46]"
-              onPress={() => setLifecycle("active")}
+              <ThemedText type="small" themeColor="textSecondary">
+                Update your details and schedule.
+              </ThemedText>
+            </View>
+            <View
+              className={`rounded-full px-3 py-1.5 ${
+                status === "active" ? "bg-[#68E39B]/15" : "bg-[#28292C]"
+              }`}
             >
-              <ThemedText type="smallBold">Restore</ThemedText>
-            </Pressable>
-          )}
+              <ThemedText
+                type="small"
+                className={
+                  status === "active" ? "text-[#68E39B]" : "text-[#AAB1BF]"
+                }
+              >
+                {status.charAt(0).toUpperCase() + status.slice(1)}
+              </ThemedText>
+            </View>
+          </View>
+
+          <View className="gap-4 rounded-[26px] border border-[#2D3035] bg-[#191A1C] p-4">
+            <View className="gap-2">
+              <ThemedText type="smallBold">Activity name</ThemedText>
+              <TextInput
+                accessibilityLabel="Activity name"
+                value={name}
+                onChangeText={setName}
+                placeholder="Activity name"
+                placeholderTextColor="#858B96"
+                className={inputClass}
+                returnKeyType="next"
+              />
+            </View>
+            <View className="gap-2">
+              <ThemedText type="smallBold">
+                Description <ThemedText themeColor="textSecondary">(optional)</ThemedText>
+              </ThemedText>
+              <TextInput
+                accessibilityLabel="Description (optional)"
+                value={description}
+                onChangeText={setDescription}
+                placeholder="What do you want to focus on?"
+                placeholderTextColor="#858B96"
+                className={`${inputClass} min-h-24`}
+                style={{ textAlignVertical: "top" }}
+                multiline
+              />
+            </View>
+          </View>
+
+          <View className="gap-4 rounded-[26px] border border-[#2D3035] bg-[#191A1C] p-4">
+            <View className="flex-row items-center gap-2">
+              <Target size={19} color="#68E39B" />
+              <ThemedText type="smallBold">Optional target</ThemedText>
+            </View>
+            <View className="flex-row gap-3">
+              <TextInput
+                accessibilityLabel="Target value"
+                value={targetValue}
+                onChangeText={setTargetValue}
+                placeholder="Amount"
+                placeholderTextColor="#858B96"
+                className={`${inputClass} min-w-0 flex-1`}
+                keyboardType="decimal-pad"
+              />
+              <TextInput
+                accessibilityLabel="Target unit"
+                value={targetUnit}
+                onChangeText={setTargetUnit}
+                placeholder="Unit (e.g. pages)"
+                placeholderTextColor="#858B96"
+                className={`${inputClass} min-w-0 flex-1`}
+              />
+            </View>
+          </View>
+
+          <View className="gap-4 rounded-[26px] border border-[#2D3035] bg-[#191A1C] p-4">
+            <View className="flex-row items-center gap-2">
+              <CalendarDays size={19} color="#68E39B" />
+              <ThemedText type="smallBold">Schedule</ThemedText>
+            </View>
+            <View className="flex-row gap-2">
+              {dayNames.map((day, index) => {
+                const dayNumber = index + 1;
+                const selected = activeDays.includes(dayNumber);
+                return (
+                  <Pressable
+                    key={day}
+                    accessibilityRole="button"
+                    accessibilityLabel={day}
+                    accessibilityState={{ selected }}
+                    className={`h-10 min-w-0 flex-1 items-center justify-center rounded-xl border ${
+                      selected
+                        ? "border-[#68E39B] bg-[#68E39B]"
+                        : "border-[#34363A] bg-[#111214]"
+                    }`}
+                    onPress={() => toggleDay(dayNumber)}
+                  >
+                    <ThemedText
+                      type="small"
+                      className={selected ? "text-[#111318]" : "text-[#AAB1BF]"}
+                    >
+                      {day}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View className="flex-row items-center gap-2">
+              <Clock3 size={16} color="#858B96" />
+              <ThemedText type="small" themeColor="textSecondary">
+                Select the days you want this activity scheduled.
+              </ThemedText>
+            </View>
+          </View>
+
+          {error ? (
+            <View className="rounded-2xl border border-[#713A3A] bg-[#281A1A] px-4 py-3">
+              <ThemedText className="text-[#FF8A8A]">{error}</ThemedText>
+            </View>
+          ) : null}
+
+          <View className="gap-2 rounded-[26px] border border-[#2D3035] bg-[#191A1C] p-4">
+            <ThemedText type="smallBold">Activity status</ThemedText>
+            {status === "active" ? (
+              <Pressable
+                accessibilityRole="button"
+                className="min-h-12 flex-row items-center gap-3 rounded-2xl bg-[#111214] px-4"
+                onPress={() => void setLifecycle("inactive")}
+              >
+                <Clock3 size={18} color="#AAB1BF" />
+                <ThemedText type="smallBold">Pause activity</ThemedText>
+              </Pressable>
+            ) : status === "inactive" ? (
+              <Pressable
+                accessibilityRole="button"
+                className="min-h-12 flex-row items-center gap-3 rounded-2xl bg-[#111214] px-4"
+                onPress={() => void setLifecycle("active")}
+              >
+                <RotateCcw size={18} color="#68E39B" />
+                <ThemedText type="smallBold" className="text-[#68E39B]">
+                  Reactivate activity
+                </ThemedText>
+              </Pressable>
+            ) : null}
+            {status !== "archived" ? (
+              <Pressable
+                accessibilityRole="button"
+                className="min-h-12 flex-row items-center gap-3 rounded-2xl bg-[#111214] px-4"
+                onPress={() => void setLifecycle("archived")}
+              >
+                <Archive size={18} color="#AAB1BF" />
+                <ThemedText type="smallBold">Archive activity</ThemedText>
+              </Pressable>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                className="min-h-12 flex-row items-center gap-3 rounded-2xl bg-[#111214] px-4"
+                onPress={() => void setLifecycle("active")}
+              >
+                <RotateCcw size={18} color="#68E39B" />
+                <ThemedText type="smallBold" className="text-[#68E39B]">
+                  Restore activity
+                </ThemedText>
+              </Pressable>
+            )}
           </View>
         </ScrollView>
+
+        <Pressable
+          accessibilityRole="button"
+          className="min-h-[58px] flex-row items-center justify-center gap-2 rounded-full bg-[#68E39B]"
+          onPress={save}
+        >
+          <Save size={20} color="#111318" strokeWidth={2.5} />
+          <ThemedText type="smallBold" className="text-lg text-[#111318]">
+            Save Changes
+          </ThemedText>
+        </Pressable>
       </KeyboardAvoidingView>
     </Screen>
   );

@@ -333,7 +333,7 @@ export default function HomeScreen() {
           </View>
 
           <View className="gap-3">
-            <ThemedText type="title" className="text-2xl leading-8">
+            <ThemedText type="title" className="text-[32px] leading-8">
               Quick Actions
             </ThemedText>
             <View className="flex-row gap-2">
@@ -363,7 +363,7 @@ export default function HomeScreen() {
 
           <View className="gap-3">
             <View className="flex-row items-center justify-between">
-              <ThemedText type="title" className="text-2xl leading-8">
+              <ThemedText type="title" className="text-[32px] leading-8">
                 Recent Activity
               </ThemedText>
               <Pressable

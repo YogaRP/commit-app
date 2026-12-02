@@ -1,6 +1,14 @@
 import { useState } from "react";
 import { router } from "expo-router";
 import {
+  CalendarDays,
+  Check,
+  Circle,
+  Clock3,
+  Plus,
+  Target,
+} from "lucide-react-native";
+import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,7 +23,7 @@ import { createActivity } from "@/features/activities/activity-service";
 
 const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const inputClass =
-  "rounded-lg border border-[#343A46] bg-[#191C22] px-4 py-3 text-[#F4F6FB]";
+  "rounded-2xl border border-[#34363A] bg-[#111214] px-4 py-3.5 text-base text-[#F4F6FB]";
 
 export default function NewActivityScreen() {
   const [name, setName] = useState("");
@@ -57,100 +65,180 @@ export default function NewActivityScreen() {
         className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <ScrollView className="flex-1">
-          <View className="gap-4 pb-8 pt-2">
-          <ThemedText type="subtitle" className="text-2xl leading-8">
-            New activity
-          </ThemedText>
-          {error ? <ThemedText className="text-[#FF8A8A]">{error}</ThemedText> : null}
-          <TextInput
-            value={name}
-            onChangeText={setName}
-            placeholder="Activity name"
-            placeholderTextColor="#AAB1BF"
-            className={inputClass}
-          />
-          <TextInput
-            value={description}
-            onChangeText={setDescription}
-            placeholder="Description (optional)"
-            placeholderTextColor="#AAB1BF"
-            className={`${inputClass} min-h-24`}
-            style={{ textAlignVertical: "top" }}
-            multiline
-          />
-          <View className="flex-row gap-2">
-            <TextInput
-              value={targetValue}
-              onChangeText={setTargetValue}
-              placeholder="Target"
-              placeholderTextColor="#AAB1BF"
-              className={`${inputClass} flex-1`}
-              keyboardType="decimal-pad"
-            />
-            <TextInput
-              value={targetUnit}
-              onChangeText={setTargetUnit}
-              placeholder="Unit"
-              placeholderTextColor="#AAB1BF"
-              className={`${inputClass} flex-1`}
-            />
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{ gap: 16, paddingTop: 8, paddingBottom: 24 }}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <View className="flex-row items-center gap-3">
+            <View className="h-11 w-11 items-center justify-center rounded-full bg-[#1D1E21]">
+              <Plus size={24} color="#68E39B" strokeWidth={2.5} />
+            </View>
+            <View className="flex-1">
+              <ThemedText type="title" className="text-[28px] leading-9">
+                Add Activity
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Set up a habit and choose when to do it.
+              </ThemedText>
+            </View>
           </View>
-          <ThemedText type="smallBold">Active days</ThemedText>
-          <View className="flex-row flex-wrap gap-2">
-            <Pressable
-              className="rounded-lg bg-[#22262E] px-3 py-2"
-              onPress={() => setActiveDays([1, 2, 3, 4, 5])}
-            >
-              <ThemedText type="small">Weekdays</ThemedText>
-            </Pressable>
-            <Pressable
-              className="rounded-lg bg-[#22262E] px-3 py-2"
-              onPress={() => setActiveDays([6, 7])}
-            >
-              <ThemedText type="small">Weekend</ThemedText>
-            </Pressable>
-            <Pressable
-              className="rounded-lg bg-[#22262E] px-3 py-2"
-              onPress={() => setActiveDays([1, 2, 3, 4, 5, 6, 7])}
-            >
-              <ThemedText type="small">Every day</ThemedText>
-            </Pressable>
+
+          <View className="gap-4 rounded-[26px] border border-[#2D3035] bg-[#191A1C] p-4">
+            <View className="gap-2">
+              <ThemedText type="smallBold">Activity name</ThemedText>
+              <TextInput
+                accessibilityLabel="Activity name"
+                value={name}
+                onChangeText={setName}
+                placeholder="e.g. Japanese Learning"
+                placeholderTextColor="#858B96"
+                className={inputClass}
+                style={{
+                  paddingLeft: "4px",
+                }}
+                returnKeyType="next"
+              />
+            </View>
+            <View className="gap-2">
+              <ThemedText type="smallBold">
+                Description{" "}
+                <ThemedText themeColor="textSecondary">(optional)</ThemedText>
+              </ThemedText>
+              <TextInput
+                accessibilityLabel="Description (optional)"
+                value={description}
+                onChangeText={setDescription}
+                placeholder="What do you want to focus on?"
+                placeholderTextColor="#858B96"
+                className={`${inputClass} min-h-24`}
+                style={{ textAlignVertical: "top", paddingLeft: "4px" }}
+                multiline
+              />
+            </View>
           </View>
-          <View className="flex-row flex-wrap gap-2">
-            {dayNames.map((day, index) => {
-              const dayNumber = index + 1;
-              const selected = activeDays.includes(dayNumber);
-              return (
-                <Pressable
-                  key={day}
-                  className={`h-11 w-[52px] items-center justify-center rounded-lg border ${
-                    selected
-                      ? "border-[#8DA2FB] bg-[#8DA2FB]"
-                      : "border-[#343A46] bg-transparent"
-                  }`}
-                  onPress={() => toggleDay(dayNumber)}
-                >
-                  <ThemedText
-                    type="small"
-                    className={selected ? "text-[#0D1020]" : ""}
+
+          <View className="gap-4 rounded-[26px] border border-[#2D3035] bg-[#191A1C] p-4">
+            <View className="flex-row items-center gap-2">
+              <Target size={19} color="#68E39B" />
+              <ThemedText type="smallBold">Optional target</ThemedText>
+            </View>
+            <View className="flex-row gap-3">
+              <TextInput
+                accessibilityLabel="Target value"
+                value={targetValue}
+                onChangeText={setTargetValue}
+                placeholder="Amount"
+                placeholderTextColor="#858B96"
+                className={`${inputClass} min-w-0 flex-1`}
+                style={{
+                  paddingLeft: "4px",
+                }}
+                keyboardType="decimal-pad"
+              />
+              <TextInput
+                accessibilityLabel="Target unit"
+                value={targetUnit}
+                onChangeText={setTargetUnit}
+                placeholder="Unit (e.g. pages)"
+                placeholderTextColor="#858B96"
+                className={`${inputClass} min-w-0 flex-1`}
+                style={{
+                  paddingLeft: "4px",
+                }}
+              />
+            </View>
+          </View>
+
+          <View className="gap-4 rounded-[26px] border border-[#2D3035] bg-[#191A1C] p-4">
+            <View className="flex-row items-center gap-2">
+              <CalendarDays size={19} color="#68E39B" />
+              <ThemedText type="smallBold">Schedule</ThemedText>
+            </View>
+            <View className="flex-row flex-wrap gap-2">
+              {[
+                { label: "Weekdays", days: [1, 2, 3, 4, 5] },
+                { label: "Weekend", days: [6, 7] },
+                { label: "Every day", days: [1, 2, 3, 4, 5, 6, 7] },
+              ].map(({ label, days }) => {
+                const selected =
+                  days.length === activeDays.length &&
+                  days.every((day) => activeDays.includes(day));
+                return (
+                  <Pressable
+                    key={label}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    className={`rounded-full border px-3.5 py-2 ${
+                      selected
+                        ? "border-[#68E39B] bg-[#68E39B]/15"
+                        : "border-[#34363A] bg-[#111214]"
+                    }`}
+                    onPress={() => setActiveDays(days)}
                   >
-                    {day}
-                  </ThemedText>
-                </Pressable>
-              );
-            })}
+                    <ThemedText
+                      type="small"
+                      className={selected ? "text-[#68E39B]" : "text-[#AAB1BF]"}
+                    >
+                      {label}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View className="flex-row gap-2">
+              {dayNames.map((day, index) => {
+                const dayNumber = index + 1;
+                const selected = activeDays.includes(dayNumber);
+                return (
+                  <Pressable
+                    key={day}
+                    accessibilityRole="button"
+                    accessibilityLabel={day}
+                    accessibilityState={{ selected }}
+                    className={`h-10 min-w-0 flex-1 items-center justify-center rounded-xl border ${
+                      selected
+                        ? "border-[#68E39B] bg-[#68E39B]"
+                        : "border-[#34363A] bg-[#111214]"
+                    }`}
+                    onPress={() => toggleDay(dayNumber)}
+                  >
+                    <ThemedText
+                      type="small"
+                      className={selected ? "text-[#111318]" : "text-[#AAB1BF]"}
+                    >
+                      {day}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View className="flex-row items-center gap-2">
+              <Clock3 size={16} color="#858B96" />
+              <ThemedText type="small" themeColor="textSecondary">
+                Choose at least one active day.
+              </ThemedText>
+            </View>
           </View>
-          <Pressable
-            className="min-h-12 items-center justify-center rounded-lg bg-[#8DA2FB]"
-            onPress={save}
-          >
-            <ThemedText type="smallBold" className="text-[#0D1020]">
-              Save activity
-            </ThemedText>
-          </Pressable>
-          </View>
+
+          {error ? (
+            <View className="rounded-2xl border border-[#713A3A] bg-[#281A1A] px-4 py-3">
+              <ThemedText className="text-[#FF8A8A]">{error}</ThemedText>
+            </View>
+          ) : null}
         </ScrollView>
+
+        <Pressable
+          accessibilityRole="button"
+          className="min-h-[58px] flex-row items-center justify-center gap-2 rounded-full bg-[#68E39B]"
+          onPress={save}
+        >
+          <Check size={21} color="#111318" strokeWidth={3} />
+          <ThemedText type="smallBold" className="text-lg text-[#111318]">
+            Save Activity
+          </ThemedText>
+        </Pressable>
       </KeyboardAvoidingView>
     </Screen>
   );
