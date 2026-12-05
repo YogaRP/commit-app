@@ -28,6 +28,13 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "commitment-reminders",
+          "color": "#68E39B"
+        }
+      ],
       "expo-sqlite",
       [
         "expo-splash-screen",

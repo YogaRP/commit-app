@@ -15,6 +15,7 @@ import {
   Target,
 } from "lucide-react-native";
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -30,6 +31,7 @@ import {
   listActivities,
   updateActivity,
 } from "@/features/activities/activity-service";
+import { reconcileReminderSchedule } from "@/features/reminders/reminder-service";
 
 const dayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const inputClass =
@@ -85,6 +87,16 @@ export default function EditActivityScreen() {
         activeDays,
       });
       router.back();
+      reconcileReminderSchedule().catch((caught) => {
+        console.error(
+          "Activity updated, but reminders could not be refreshed.",
+          caught,
+        );
+        Alert.alert(
+          "Reminder update failed",
+          "The activity was updated, but its reminder schedule could not be refreshed. Reopen the app or Settings to retry.",
+        );
+      });
     } catch (caught) {
       setError(
         caught instanceof Error ? caught.message : "Could not save activity.",
@@ -100,6 +112,16 @@ export default function EditActivityScreen() {
     try {
       await changeActivityStatus(id, nextStatus);
       setStatus(nextStatus);
+      reconcileReminderSchedule().catch((caught) => {
+        console.error(
+          "Activity status changed, but reminders could not be refreshed.",
+          caught,
+        );
+        Alert.alert(
+          "Reminder update failed",
+          "The activity status changed, but its reminder schedule could not be refreshed. Reopen the app or Settings to retry.",
+        );
+      });
     } catch (caught) {
       setError(
         caught instanceof Error ? caught.message : "Could not update activity.",

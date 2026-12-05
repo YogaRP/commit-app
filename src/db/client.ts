@@ -1,9 +1,10 @@
 import * as SQLite from "expo-sqlite";
 
 import { migration001 } from "./migrations/001_initial_schema";
+import { migration002 } from "./migrations/002_notification_messages";
 
 const DATABASE_NAME = "commit.db";
-const DATABASE_VERSION = 1;
+const DATABASE_VERSION = 2;
 
 let databasePromise: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -23,10 +24,17 @@ async function openDatabase(): Promise<SQLite.SQLiteDatabase> {
   );
   const currentVersion = row?.user_version ?? 0;
 
-  if (currentVersion < DATABASE_VERSION) {
+  if (currentVersion < 1) {
     await db.withTransactionAsync(async () => {
       await db.execAsync(migration001);
-      await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION};`);
+      await db.execAsync("PRAGMA user_version = 1;");
+    });
+  }
+
+  if (currentVersion < 2) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(migration002);
+      await db.execAsync("PRAGMA user_version = 2;");
     });
   }
 
@@ -62,6 +70,7 @@ export async function resetDatabase(): Promise<void> {
       DROP TABLE IF EXISTS activity_config_versions;
       DROP TABLE IF EXISTS activities;
       DROP TABLE IF EXISTS app_settings;
+      DROP TABLE IF EXISTS notification_messages;
       PRAGMA user_version = 0;
     `);
   });

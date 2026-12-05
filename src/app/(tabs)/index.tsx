@@ -25,6 +25,7 @@ import {
   getTodayCommitments,
   undoActivityCompletion,
 } from "@/features/commitments/commitment-service";
+import { reconcileReminderSchedule } from "@/features/reminders/reminder-service";
 import { toLocalDateKey } from "@/utils/dates";
 
 type StreakTotals = { current: number; longest: number };
@@ -113,7 +114,7 @@ export default function HomeScreen() {
            LIMIT 1`,
         ),
       ]);
-      setCommitments(today);
+      setCommitments(today.filter((item) => item.config_status === "active"));
       setIndividualStreak(individual ?? { current: 0, longest: 0 });
       setGroupStreak(group ?? { current: 0, longest: 0 });
       setGroupCompletedToday((completedGroup?.completed ?? 0) > 0);
@@ -155,7 +156,17 @@ export default function HomeScreen() {
       setLoadError(
         error instanceof Error
           ? error.message
-          : "Could not update this activity.",
+          : "Could not update today's activity.",
+      );
+      return;
+    }
+    try {
+      await reconcileReminderSchedule();
+    } catch (error) {
+      setLoadError(
+        error instanceof Error
+          ? `Activity updated, but reminders could not be refreshed: ${error.message}`
+          : "Activity updated, but reminders could not be refreshed.",
       );
     }
   };

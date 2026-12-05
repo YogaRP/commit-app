@@ -131,21 +131,23 @@ date that was missed, not just the current date.
 
 ### 4.4 Reminders and notifications
 
-Users configure: - Start time. - End time. - Reminder interval.
+Users configure the start time, end time, and reminder interval. Users may
+also add, edit, or remove custom notification text.
 
 An hourly interval is a suggested default, not a fixed requirement.
 
-Behavior: - One main notification summarizes today's progress. -
-Reminders repeat according to the configured interval. - Dismissing a
-notification must not permanently disable future reminders. - Stop
-reminders when all scheduled activities are completed. - Do not send
-reminders when there are no scheduled activities. - Do not send before
-the start time or after the end time. - Visual reminders are
-prioritized; sound/vibration and DND bypass are not required. - An
-ongoing notification may be explored, but Android does not guarantee an
-app can make a notification impossible to dismiss. - Test behavior on
-real devices, including app termination, reboot, battery restrictions,
-notification permissions, and Do Not Disturb.
+Each reminder uses a randomly selected saved custom message as its body.
+When no custom messages exist, it uses a summary of today's progress. The
+notification title remains "Commit". Reminders repeat according to the
+configured interval. Dismissing a notification must not permanently disable
+future reminders. Stop reminders when all scheduled activities are completed.
+Do not send reminders when there are no scheduled activities, or before the
+start time or after the end time. Visual reminders are prioritized;
+sound/vibration and DND bypass are not required. An ongoing notification may be
+explored, but Android does not guarantee an app can make a notification
+impossible to dismiss. Test behavior on real devices, including app
+termination, reboot, battery restrictions, notification permissions, and Do
+Not Disturb.
 
 ### 4.5 Individual streak
 

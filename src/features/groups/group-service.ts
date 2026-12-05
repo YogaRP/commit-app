@@ -338,3 +338,24 @@ export async function changeGroupStatus(
     }
   });
 }
+
+export async function deleteGroup(groupId: string): Promise<void> {
+  await withTransaction(async (db) => {
+    const group = await db.getFirstAsync<{ id: string }>(
+      "SELECT id FROM together_groups WHERE id = ?",
+      groupId,
+    );
+    if (!group) throw new Error("Group was not found.");
+
+    await db.runAsync(
+      `DELETE FROM daily_group_records
+       WHERE group_id = ?`,
+      groupId,
+    );
+    await db.runAsync(
+      "DELETE FROM group_config_versions WHERE group_id = ?",
+      groupId,
+    );
+    await db.runAsync("DELETE FROM together_groups WHERE id = ?", groupId);
+  });
+}

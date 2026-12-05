@@ -50,6 +50,7 @@ export type DailyActivityRecord = {
   id: string;
   activity_id: string;
   config_version_id: string;
+  config_status: LifecycleStatus;
   commitment_date: string;
   activity_name_snapshot: string;
   target_value_snapshot: number | null;
@@ -84,4 +85,10 @@ export type AppSettings = {
   reminder_interval_minutes: number;
   timezone_id: string;
   updated_at: string;
+};
+
+export type NotificationMessage = {
+  id: string;
+  message: string;
+  created_at: string;
 };

@@ -6,6 +6,7 @@ import type {
   DailyActivityRecord,
   DailyGroupRecord,
   GroupConfigVersion,
+  NotificationMessage,
   TogetherGroup,
 } from "./types";
 
@@ -259,7 +260,10 @@ export const settingsRepository = {
     return db.getFirstAsync<AppSettings>("SELECT * FROM app_settings WHERE id = 1");
   },
 
-  async save(settings: Omit<AppSettings, "id">): Promise<void> {
+  async save(
+    settings: Omit<AppSettings, "id">,
+    messages?: Array<Pick<NotificationMessage, "id" | "message">>,
+  ): Promise<void> {
     await withTransaction(async (db) => {
       await db.runAsync(
         `INSERT INTO app_settings
@@ -280,6 +284,31 @@ export const settingsRepository = {
         settings.timezone_id,
         settings.updated_at
       );
+
+      if (messages) {
+        await db.runAsync("DELETE FROM notification_messages");
+        for (const item of messages) {
+          const message = item.message.trim();
+          if (!message) continue;
+          await db.runAsync(
+            "INSERT INTO notification_messages (id, message, created_at) VALUES (?, ?, ?)",
+            item.id,
+            message,
+            new Date().toISOString(),
+          );
+        }
+      }
     });
   },
+};
+
+export const notificationMessageRepository = {
+  async list(): Promise<NotificationMessage[]> {
+    const { getDatabase } = await import("./client");
+    const db = await getDatabase();
+    return db.getAllAsync<NotificationMessage>(
+      "SELECT id, message, created_at FROM notification_messages ORDER BY created_at, id",
+    );
+  },
+
 };

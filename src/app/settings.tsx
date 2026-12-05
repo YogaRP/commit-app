@@ -1,93 +1,351 @@
+import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Switch, TextInput, View } from "react-native";
+import {
+  Bell,
+  MessageSquareText,
+  Plus,
+  Trash2,
+} from "lucide-react-native";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  Switch,
+  TextInput,
+  View,
+} from "react-native";
 
-import { Card } from "@/components/ui/card";
 import { Screen } from "@/components/ui/screen";
 import { ThemedText } from "@/components/themed-text";
-import { settingsRepository } from "@/db/repositories";
+import {
+  notificationMessageRepository,
+  settingsRepository,
+} from "@/db/repositories";
+import type { NotificationMessage } from "@/db/types";
+import {
+  getReminderPermissionGranted,
+  reconcileReminderSchedule,
+  requestReminderPermission,
+} from "@/features/reminders/reminder-service";
 import { toUtcTimestamp } from "@/utils/dates";
+
+type MessageDraft = Pick<NotificationMessage, "id" | "message">;
+
+const timePattern = /^([01]\d|2[0-3]):([0-5]\d)$/;
+const fieldClass =
+  "rounded-2xl border border-[#34363A] bg-[#111214] px-4 py-3 text-[#F4F6FB]";
+
+function createMessageId() {
+  return `reminder-message-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
 
 export default function SettingsScreen() {
   const [enabled, setEnabled] = useState(true);
   const [startTime, setStartTime] = useState("08:00");
   const [endTime, setEndTime] = useState("20:00");
   const [interval, setInterval] = useState("60");
+  const [messages, setMessages] = useState<MessageDraft[]>([]);
+  const [permissionGranted, setPermissionGranted] = useState(false);
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [requestingPermission, setRequestingPermission] = useState(false);
 
   useEffect(() => {
-    settingsRepository.get().then((settings) => {
-      if (!settings) return;
-      setEnabled(settings.reminder_enabled === 1);
-      setStartTime(settings.reminder_start_time);
-      setEndTime(settings.reminder_end_time);
-      setInterval(String(settings.reminder_interval_minutes));
-    }).catch(() => undefined);
+    Promise.all([
+      settingsRepository.get(),
+      notificationMessageRepository.list(),
+      getReminderPermissionGranted(),
+    ])
+      .then(([settings, savedMessages, granted]) => {
+        if (settings) {
+          setEnabled(settings.reminder_enabled === 1);
+          setStartTime(settings.reminder_start_time);
+          setEndTime(settings.reminder_end_time);
+          setInterval(String(settings.reminder_interval_minutes));
+        }
+        setMessages(
+          savedMessages.map(({ id, message }) => ({ id, message })),
+        );
+        setPermissionGranted(granted);
+      })
+      .catch((caught) => {
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : "Could not load reminder settings.",
+        );
+      });
   }, []);
+
+  const updateMessage = (id: string, message: string) => {
+    setMessages((current) =>
+      current.map((item) => (item.id === id ? { ...item, message } : item)),
+    );
+  };
+
+  const allowNotifications = async () => {
+    setRequestingPermission(true);
+    setError("");
+    try {
+      const granted = await requestReminderPermission();
+      setPermissionGranted(granted);
+      if (granted) {
+        setEnabled(true);
+      } else {
+        setError(
+          "Notification permission is off. Allow notifications for Commit in Android system settings.",
+        );
+      }
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Could not request notification permission.",
+      );
+    } finally {
+      setRequestingPermission(false);
+    }
+  };
 
   const save = async () => {
     const minutes = Number(interval);
-    if (!Number.isFinite(minutes) || minutes <= 0) {
-      setError("Reminder interval must be greater than zero.");
+    const startMatch = timePattern.exec(startTime);
+    const endMatch = timePattern.exec(endTime);
+    if (!startMatch || !endMatch) {
+      setError("Enter start and end times in 24-hour HH:MM format.");
       return;
     }
+    const startMinutes = Number(startMatch[1]) * 60 + Number(startMatch[2]);
+    const endMinutes = Number(endMatch[1]) * 60 + Number(endMatch[2]);
+    if (endMinutes <= startMinutes) {
+      setError("End time must be later than start time on the same day.");
+      return;
+    }
+    if (!Number.isSafeInteger(minutes) || minutes < 1) {
+      setError("Reminder interval must be a whole number of at least one minute.");
+      return;
+    }
+
+    setSaving(true);
     setError("");
-    await settingsRepository.save({
-      reminder_enabled: enabled ? 1 : 0,
-      reminder_start_time: startTime,
-      reminder_end_time: endTime,
-      reminder_interval_minutes: minutes,
-      timezone_id: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      updated_at: toUtcTimestamp(),
-    });
+    try {
+      await settingsRepository.save(
+        {
+          reminder_enabled: enabled ? 1 : 0,
+          reminder_start_time: startTime,
+          reminder_end_time: endTime,
+          reminder_interval_minutes: minutes,
+          timezone_id: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          updated_at: toUtcTimestamp(),
+        },
+        messages
+          .map(({ id, message }) => ({ id, message: message.trim() }))
+          .filter((item) => item.message.length > 0),
+      );
+      router.push("/");
+      reconcileReminderSchedule().catch((caught) => {
+        console.error(
+          "Reminder settings saved, but schedule refresh failed.",
+          caught,
+        );
+        Alert.alert(
+          "Reminder update failed",
+          "Your settings were saved, but the reminder schedule could not be refreshed. Reopen the app to retry.",
+        );
+      });
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Could not save reminder settings.",
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <Screen>
-      <ScrollView className="flex-1">
-        <View className="gap-4 pb-8 pt-2">
-          <ThemedText type="title" className="text-[32px] leading-10">
-            Settings
-          </ThemedText>
-          <Card>
-            <View className="flex-row items-center justify-between">
-              <ThemedText>Reminders</ThemedText>
-              <Switch value={enabled} onValueChange={setEnabled} />
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ gap: 18, paddingTop: 8, paddingBottom: 24 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <ThemedText type="title" className="text-[32px] leading-10">
+          Settings
+        </ThemedText>
+
+        <View className="gap-4 rounded-[26px] border border-[#2D3035] bg-[#191A1C] p-4">
+          <View className="flex-row items-center gap-3">
+            <Bell size={22} color="#68E39B" />
+            <View className="min-w-0 flex-1">
+              <ThemedText type="smallBold">Reminders</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Remind you about activities still due today.
+              </ThemedText>
             </View>
-          </Card>
-          <TextInput
-            value={startTime}
-            onChangeText={setStartTime}
-            placeholder="Start time"
-            placeholderTextColor="#AAB1BF"
-            className="rounded-lg border border-[#343A46] bg-[#191C22] px-4 py-2 text-[#F4F6FB]"
-          />
-          <TextInput
-            value={endTime}
-            onChangeText={setEndTime}
-            placeholder="End time"
-            placeholderTextColor="#AAB1BF"
-            className="rounded-lg border border-[#343A46] bg-[#191C22] px-4 py-2 text-[#F4F6FB]"
-          />
-          <TextInput
-            value={interval}
-            onChangeText={setInterval}
-            placeholder="Interval in minutes"
-            placeholderTextColor="#AAB1BF"
-            keyboardType="number-pad"
-            className="rounded-lg border border-[#343A46] bg-[#191C22] px-4 py-2 text-[#F4F6FB]"
-          />
-          {error ? (
-            <ThemedText className="text-[#FF8A8A]">{error}</ThemedText>
-          ) : null}
+            <Switch
+              accessibilityLabel="Enable reminders"
+              value={enabled}
+              onValueChange={setEnabled}
+            />
+          </View>
+
+          <View className="rounded-2xl bg-[#111214] p-3">
+            <ThemedText type="smallBold">
+              Notifications {permissionGranted ? "allowed" : "not allowed"}
+            </ThemedText>
+            <ThemedText
+              type="small"
+              themeColor="textSecondary"
+              className="mt-1"
+            >
+              Android may delay reminders because of Do Not Disturb, battery
+              restrictions, or system scheduling.
+            </ThemedText>
+            {!permissionGranted ? (
+              <Pressable
+                accessibilityRole="button"
+                className="mt-3 min-h-11 items-center justify-center rounded-xl bg-[#222326] px-3"
+                disabled={requestingPermission}
+                onPress={() => void allowNotifications()}
+              >
+                <ThemedText type="smallBold" className="text-[#68E39B]">
+                  {requestingPermission
+                    ? "Requesting permission..."
+                    : "Allow notifications"}
+                </ThemedText>
+              </Pressable>
+            ) : null}
+          </View>
+
+          <View className="gap-2">
+            <ThemedText type="smallBold">Reminder window</ThemedText>
+            <View className="flex-row gap-3">
+              <View className="min-w-0 flex-1 gap-1">
+                <ThemedText type="small" themeColor="textSecondary">
+                  Start
+                </ThemedText>
+                <TextInput
+                  accessibilityLabel="Reminder start time"
+                  value={startTime}
+                  onChangeText={setStartTime}
+                  placeholder="08:00"
+                  placeholderTextColor="#858B96"
+                  className={fieldClass}
+                  keyboardType="numbers-and-punctuation"
+                  maxLength={5}
+                />
+              </View>
+              <View className="min-w-0 flex-1 gap-1">
+                <ThemedText type="small" themeColor="textSecondary">
+                  End
+                </ThemedText>
+                <TextInput
+                  accessibilityLabel="Reminder end time"
+                  value={endTime}
+                  onChangeText={setEndTime}
+                  placeholder="20:00"
+                  placeholderTextColor="#858B96"
+                  className={fieldClass}
+                  keyboardType="numbers-and-punctuation"
+                  maxLength={5}
+                />
+              </View>
+            </View>
+          </View>
+
+          <View className="gap-1">
+            <ThemedText type="smallBold">Repeat every</ThemedText>
+            <View className="flex-row items-center gap-3">
+              <TextInput
+                accessibilityLabel="Reminder interval in minutes"
+                value={interval}
+                onChangeText={setInterval}
+                placeholder="60"
+                placeholderTextColor="#858B96"
+                keyboardType="number-pad"
+                className={`${fieldClass} min-w-0 flex-1`}
+              />
+              <ThemedText type="small" themeColor="textSecondary">
+                minutes
+              </ThemedText>
+            </View>
+          </View>
+        </View>
+
+        <View className="gap-3 rounded-[26px] border border-[#2D3035] bg-[#191A1C] p-4">
+          <View className="flex-row items-center gap-3">
+            <MessageSquareText size={21} color="#9B70F5" />
+            <View className="min-w-0 flex-1">
+              <ThemedText type="smallBold">Custom reminder text</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                A random saved message is used for each reminder. Leave the
+                list empty to use a progress summary.
+              </ThemedText>
+            </View>
+          </View>
+
+          {messages.map((item, index) => (
+            <View key={item.id} className="flex-row items-center gap-2">
+              <TextInput
+                accessibilityLabel={`Custom reminder message ${index + 1}`}
+                value={item.message}
+                onChangeText={(text) => updateMessage(item.id, text)}
+                placeholder="Write a reminder..."
+                placeholderTextColor="#858B96"
+                className={`${fieldClass} min-w-0 flex-1`}
+                multiline
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Remove custom reminder message ${index + 1}`}
+                className="h-11 w-11 items-center justify-center rounded-full bg-[#2A1B1D]"
+                onPress={() =>
+                  setMessages((current) =>
+                    current.filter((message) => message.id !== item.id),
+                  )
+                }
+              >
+                <Trash2 size={19} color="#FF8A8A" />
+              </Pressable>
+            </View>
+          ))}
+
           <Pressable
-            className="min-h-12 items-center justify-center rounded-lg bg-[#8DA2FB]"
-            onPress={save}
+            accessibilityRole="button"
+            className="min-h-11 flex-row items-center justify-center gap-2 rounded-xl bg-[#222326]"
+            onPress={() =>
+              setMessages((current) => [
+                ...current,
+                { id: createMessageId(), message: "" },
+              ])
+            }
           >
-            <ThemedText type="smallBold" className="text-[#0D1020]">
-              Save settings
+            <Plus size={19} color="#68E39B" />
+            <ThemedText type="smallBold" className="text-[#68E39B]">
+              Add custom text
             </ThemedText>
           </Pressable>
         </View>
+
+        {error ? (
+          <View className="rounded-2xl border border-[#713A3A] bg-[#281A1A] px-4 py-3">
+            <ThemedText className="text-[#FF8A8A]">{error}</ThemedText>
+          </View>
+        ) : null}
+
+        <Pressable
+          accessibilityRole="button"
+          className="min-h-[54px] items-center justify-center rounded-full bg-[#68E39B]"
+          disabled={saving}
+          onPress={() => void save()}
+        >
+          <ThemedText type="smallBold" className="text-lg text-[#111318]">
+            {saving ? "Saving..." : "Save settings"}
+          </ThemedText>
+        </Pressable>
       </ScrollView>
     </Screen>
   );

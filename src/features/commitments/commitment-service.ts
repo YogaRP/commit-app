@@ -27,13 +27,13 @@ function dateRange(from: string, to: string) {
 }
 
 export async function reconcileCommittedDates(
-  throughDate = toLocalDateKey()
+  throughDate = toLocalDateKey(),
 ): Promise<void> {
   let missedActivities: string[] = [];
   await withTransaction(async (db) => {
     const boundaries = await db.getFirstAsync<{ earliest: string | null }>(
       `SELECT MIN(effective_from) AS earliest
-       FROM activity_config_versions`
+       FROM activity_config_versions`,
     );
     if (!boundaries?.earliest) return;
 
@@ -56,7 +56,7 @@ export async function reconcileCommittedDates(
            AND acv.effective_from <= ?
            AND (acv.effective_to IS NULL OR acv.effective_to > ?)`,
         date,
-        date
+        date,
       );
 
       for (const config of configs) {
@@ -65,7 +65,7 @@ export async function reconcileCommittedDates(
            FROM activity_config_days
            WHERE config_version_id = ? AND day_of_week = ?`,
           config.config_id,
-          dayOfWeek(date)
+          dayOfWeek(date),
         );
         if (!scheduled) continue;
 
@@ -73,7 +73,7 @@ export async function reconcileCommittedDates(
           `SELECT id FROM daily_activity_records
            WHERE activity_id = ? AND commitment_date = ?`,
           config.activity_id,
-          date
+          date,
         );
         if (existing) continue;
 
@@ -93,7 +93,7 @@ export async function reconcileCommittedDates(
           config.target_value,
           config.target_unit,
           now,
-          now
+          now,
         );
       }
     }
@@ -103,13 +103,13 @@ export async function reconcileCommittedDates(
        SET status = 'missed', updated_at = ?
        WHERE status = 'pending' AND commitment_date < ?`,
       toUtcTimestamp(),
-      throughDate
+      throughDate,
     );
     const missedRows = await db.getAllAsync<{ activity_id: string }>(
       `SELECT DISTINCT activity_id
        FROM daily_activity_records
        WHERE status = 'missed' AND commitment_date < ?`,
-      throughDate
+      throughDate,
     );
     missedActivities = missedRows.map((item) => item.activity_id);
   });
@@ -120,16 +120,20 @@ export async function reconcileCommittedDates(
 }
 
 export async function getTodayCommitments(
-  date = toLocalDateKey()
+  date = toLocalDateKey(),
 ): Promise<CommitmentRow[]> {
   await reconcileCommittedDates(date);
   const { getDatabase } = await import("@/db/client");
   const db = await getDatabase();
   return db.getAllAsync<CommitmentRow>(
-    `SELECT * FROM daily_activity_records
+    `SELECT 
+       dar.*, 
+       acv.status AS config_status
+     FROM daily_activity_records dar
+     LEFT JOIN activity_config_versions acv ON dar.config_version_id = acv.id
      WHERE commitment_date = ?
      ORDER BY created_at`,
-    date
+    date,
   );
 }
 
@@ -138,7 +142,7 @@ export async function completeActivity(recordId: string): Promise<void> {
   await withTransaction(async (db) => {
     const record = await db.getFirstAsync<DailyActivityRecord>(
       "SELECT * FROM daily_activity_records WHERE id = ?",
-      recordId
+      recordId,
     );
     if (!record) throw new Error("Commitment was not found.");
     if (record.commitment_date !== toLocalDateKey()) {
@@ -156,7 +160,7 @@ export async function completeActivity(recordId: string): Promise<void> {
        WHERE id = ?`,
       toUtcTimestamp(),
       toUtcTimestamp(),
-      recordId
+      recordId,
     );
   });
   if (activityId) await recalculateIndividualStreak(activityId);
@@ -167,7 +171,7 @@ export async function undoActivityCompletion(recordId: string): Promise<void> {
   await withTransaction(async (db) => {
     const record = await db.getFirstAsync<DailyActivityRecord>(
       "SELECT * FROM daily_activity_records WHERE id = ?",
-      recordId
+      recordId,
     );
     if (!record) throw new Error("Commitment was not found.");
     if (record.commitment_date !== toLocalDateKey()) {
@@ -181,7 +185,7 @@ export async function undoActivityCompletion(recordId: string): Promise<void> {
        SET status = 'pending', completed_at = NULL, updated_at = ?
        WHERE id = ?`,
       toUtcTimestamp(),
-      recordId
+      recordId,
     );
   });
   if (activityId) await recalculateIndividualStreak(activityId);

@@ -1,6 +1,11 @@
 import { withTransaction } from "@/db/client";
-import { activityConfigRepository, activityRepository } from "@/db/repositories";
-import type { ActivityConfigVersion, LifecycleStatus } from "@/db/types";
+import { activityConfigRepository } from "@/db/repositories";
+import type {
+  ActivityConfigVersion,
+  GroupConfigVersion,
+  LifecycleStatus,
+} from "@/db/types";
+import { reconcileTogetherStreaks } from "@/features/streaks/streak-service";
 import { isValidDateKey, toLocalDateKey, toUtcTimestamp } from "@/utils/dates";
 
 export type ActivityInput = {
@@ -250,6 +255,187 @@ export async function changeActivityStatus(
     );
   });
 }
+
+export async function deleteActivity(activityId: string): Promise<void> {
+  const today = toLocalDateKey();
+  const now = toUtcTimestamp();
+
+  await withTransaction(async (db) => {
+    const activity = await db.getFirstAsync<{ id: string }>(
+      "SELECT id FROM activities WHERE id = ?",
+      activityId,
+    );
+    if (!activity) throw new Error("Activity was not found.");
+
+    const currentGroupConfigs = await db.getAllAsync<GroupConfigForDeletion>(
+      `SELECT config.*
+       FROM group_config_versions AS config
+       WHERE config.id = (
+         SELECT latest.id
+         FROM group_config_versions AS latest
+         WHERE latest.group_id = config.group_id
+         ORDER BY latest.version DESC
+         LIMIT 1
+       )
+         AND config.status != 'archived'
+         AND EXISTS (
+           SELECT 1 FROM group_config_members AS member
+           WHERE member.config_version_id = config.id
+             AND member.activity_id = ?
+         )`,
+      activityId,
+    );
+
+    for (const config of currentGroupConfigs) {
+      const members = await db.getAllAsync<{ activity_id: string }>(
+        `SELECT activity_id FROM group_config_members
+         WHERE config_version_id = ? AND activity_id != ?`,
+        config.id,
+        activityId,
+      );
+      if (members.length >= 2) continue;
+
+      if (config.effective_from >= today) {
+        await db.runAsync(
+          "UPDATE group_config_versions SET status = 'archived' WHERE id = ?",
+          config.id,
+        );
+        await db.runAsync(
+          "UPDATE together_groups SET updated_at = ? WHERE id = ?",
+          now,
+          config.group_id,
+        );
+        continue;
+      }
+
+      await db.runAsync(
+        "UPDATE group_config_versions SET effective_to = ? WHERE id = ?",
+        today,
+        config.id,
+      );
+      const archivedConfigId = createId("group-config");
+      await db.runAsync(
+        `INSERT INTO group_config_versions
+          (id, group_id, version, name, schedule_mode, status,
+           effective_from, effective_to, created_at)
+         VALUES (?, ?, ?, ?, ?, 'archived', ?, NULL, ?)`,
+        archivedConfigId,
+        config.group_id,
+        config.version + 1,
+        config.name,
+        config.schedule_mode,
+        today,
+        now,
+      );
+      for (const member of members) {
+        await db.runAsync(
+          `INSERT INTO group_config_members
+           (id, config_version_id, activity_id) VALUES (?, ?, ?)`,
+          `${archivedConfigId}:${member.activity_id}`,
+          archivedConfigId,
+          member.activity_id,
+        );
+      }
+      const days = await db.getAllAsync<{ day_of_week: number }>(
+        "SELECT day_of_week FROM group_config_days WHERE config_version_id = ?",
+        config.id,
+      );
+      for (const day of days) {
+        await db.runAsync(
+          `INSERT INTO group_config_days
+           (id, config_version_id, day_of_week) VALUES (?, ?, ?)`,
+          `${archivedConfigId}:${day.day_of_week}`,
+          archivedConfigId,
+          day.day_of_week,
+        );
+      }
+      await db.runAsync(
+        "UPDATE together_groups SET updated_at = ? WHERE id = ?",
+        now,
+        config.group_id,
+      );
+    }
+
+    const affectedGroupRecords = await db.getAllAsync<{
+      id: string;
+      evaluation_date: string;
+      total_member_count: number;
+      completed_member_count: number;
+      status_snapshot: string | null;
+    }>(
+      `SELECT record.id, record.evaluation_date, record.total_member_count,
+              record.completed_member_count, item.status_snapshot
+       FROM daily_group_records AS record
+       JOIN group_config_members AS member
+         ON member.config_version_id = record.config_version_id
+        AND member.activity_id = ?
+       LEFT JOIN daily_group_record_items AS item
+         ON item.group_record_id = record.id
+        AND item.activity_id = ?`,
+      activityId,
+      activityId,
+    );
+    for (const record of affectedGroupRecords) {
+      const total = Math.max(0, record.total_member_count - 1);
+      const completed = Math.max(
+        0,
+        record.completed_member_count -
+          (record.status_snapshot === "completed" ? 1 : 0),
+      );
+      const status =
+        total === 0
+          ? "missed"
+          : completed === total
+            ? "completed"
+            : record.evaluation_date < today
+              ? "missed"
+              : "pending";
+      await db.runAsync(
+        `UPDATE daily_group_records
+         SET total_member_count = ?, completed_member_count = ?, status = ?,
+             updated_at = ?
+         WHERE id = ?`,
+        total,
+        completed,
+        status,
+        now,
+        record.id,
+      );
+    }
+
+    await db.runAsync(
+      "DELETE FROM daily_group_record_items WHERE activity_id = ?",
+      activityId,
+    );
+    await db.runAsync(
+      "DELETE FROM group_config_members WHERE activity_id = ?",
+      activityId,
+    );
+    await db.runAsync(
+      "DELETE FROM daily_activity_records WHERE activity_id = ?",
+      activityId,
+    );
+    await db.runAsync(
+      "DELETE FROM activity_config_versions WHERE activity_id = ?",
+      activityId,
+    );
+    await db.runAsync("DELETE FROM activities WHERE id = ?", activityId);
+  });
+
+  try {
+    await reconcileTogetherStreaks(today);
+  } catch (error) {
+    const detail = error instanceof Error ? ` ${error.message}` : "";
+    throw new Error(
+      `Activity was deleted, but group streaks could not be recalculated.${detail}`,
+    );
+  }
+}
+
+type GroupConfigForDeletion = Pick<
+  GroupConfigVersion,
+  "id" | "group_id" | "version" | "name" | "schedule_mode" | "effective_from"
+>;
 
 export async function listActivities() {
   return activityConfigRepository.listWithVersions();

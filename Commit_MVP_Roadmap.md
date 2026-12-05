@@ -22,7 +22,8 @@ acceptance criteria pass.
 ## Milestone overview
 
 **Current implementation progress:** M0 ready; M1 complete; M2–M7 implementation
-added; M8 notifications, M9 QA, and M10 release remain.
+added; M8 implementation added, Android validation outstanding; M9 QA and M10
+release remain.
 
   -----------------------------------------------------------------------
   Milestone               Focus                   Deliverable
@@ -418,24 +419,26 @@ actual scheduling and background limits.
 
 ### Tasks
 
--   [ ] Configure `expo-notifications`.
--   [ ] Configure Android notification channel(s).
--   [ ] Request notification permission at an appropriate point in
+-   [x] Configure `expo-notifications`.
+-   [x] Configure Android notification channel(s).
+-   [x] Request notification permission at an appropriate point in
     onboarding/settings.
--   [ ] Build notification permission/status UI.
--   [ ] Implement calculation of reminder times from start, end, and
+-   [x] Build notification permission/status UI.
+-   [x] Implement calculation of reminder times from start, end, and
     interval.
--   [ ] Schedule or update reminders based on today's outstanding
+-   [x] Schedule or update reminders based on today's outstanding
     commitments.
--   [ ] Use one summary notification rather than one notification per
+-   [x] Use one summary notification rather than one notification per
     activity.
--   [ ] Stop/cancel reminders when all today's commitments are complete.
--   [ ] Ensure dismissing a notification does not permanently disable
+-   [x] Stop/cancel reminders when all today's commitments are complete.
+-   [x] Ensure dismissing a notification does not permanently disable
     future reminders.
--   [ ] Reconcile notification schedules on app launch/resume and after
+-   [x] Reconcile notification schedules on app launch/resume and after
     settings changes.
--   [ ] Handle no scheduled activities.
--   [ ] Handle notification permission revocation.
+-   [x] Handle no scheduled activities.
+-   [x] Handle notification permission revocation.
+-   [x] Add, edit, and remove custom notification text; choose a saved
+    message randomly for each scheduled reminder.
 -   [ ] Test app process termination and device reboot behavior.
 -   [ ] Test battery optimization and Do Not Disturb behavior.
 -   [ ] Investigate ongoing notification only after standard reminders
@@ -443,11 +446,23 @@ actual scheduling and background limits.
 -   [ ] Add Kotlin native integration only if a tested requirement
     cannot be met with Expo APIs.
 
+**Implementation status:** Core scheduling and settings are implemented but
+have not yet been validated on an Android device. One-off reminders are
+scheduled for the current local day and reconciled on launch, resume, activity
+changes, settings saves, and local midnight while the app remains active. If
+the app is closed over midnight, the next day's schedule is created when it is
+opened again. Custom text is chosen when reminders are scheduled; if no custom
+messages are saved, the body uses a completion summary. Android delivery is
+best-effort and can be affected by force-stop, Do Not Disturb, and device
+battery policies.
+
 ### Acceptance criteria
 
 -   User can configure reminder start, end, and interval.
 -   Reminders respect configured time boundaries.
--   One summary notification reflects current progress.
+-   With no custom message configured, one summary notification reflects
+    current progress; otherwise, the body uses a randomly selected saved
+    message and the title remains "Commit".
 -   Future reminders remain scheduled after a notification is dismissed,
     subject to Android behavior.
 -   Reminders stop when all scheduled activities are complete.

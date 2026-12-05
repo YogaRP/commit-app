@@ -45,8 +45,8 @@ installing and before continuing feature work.
 ## M2 SQLite
 
 The database module initializes `commit.db`, enables foreign keys, applies
-schema migration version 1, and provides repositories plus development
-reset/seed utilities.
+schema migrations, and provides repositories plus development reset/seed
+utilities. Migration version 2 adds saved custom reminder messages.
 
 ## M3 Activities
 
@@ -54,3 +54,23 @@ The Activities screen supports listing active, inactive, and archived
 activities. Add/edit routes cover names, descriptions, optional targets,
 weekday schedules, presets, lifecycle changes, and prospective configuration
 versions.
+
+## M8 Reminders
+
+Android reminders use `expo-notifications` and a dedicated
+`commitment-reminders` channel. Settings let users enable reminders, choose a
+daily time window and interval, and add, edit, or remove custom notification
+text. Each reminder uses a randomly selected saved message as its body; when no
+custom messages exist, it uses a summary of today's completed activities. The
+title remains "Commit".
+
+The app schedules one-off reminders for the current local day and reconciles
+them when it opens or returns to the foreground, after activity changes, after
+settings are saved, and at midnight while it remains active. If the app is
+closed over midnight, it refreshes the next day's schedule on the next launch.
+Delivery is best-effort and may be affected by notification permission,
+force-stop, Do Not Disturb, or device battery policies. Rebuild the Android
+development app after adding or changing the native notifications module or
+its Expo config plugin. A short interval schedules one separate notification
+for every interval within the configured window, so shorter intervals create
+more pending Android alarms.

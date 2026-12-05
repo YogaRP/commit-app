@@ -15,7 +15,7 @@ import {
   Search,
   Trash,
 } from "lucide-react-native";
-import { Pressable, ScrollView, TextInput, View } from "react-native";
+import { Alert, Pressable, ScrollView, TextInput, View } from "react-native";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { Screen } from "@/components/ui/screen";
@@ -24,8 +24,10 @@ import { getDatabase } from "@/db/client";
 import type { Activity, ActivityConfigVersion } from "@/db/types";
 import {
   changeActivityStatus,
+  deleteActivity,
   listActivities,
 } from "@/features/activities/activity-service";
+import { reconcileReminderSchedule } from "@/features/reminders/reminder-service";
 
 type ActivityRow = Activity & {
   config: ActivityConfigVersion | null;
@@ -119,14 +121,67 @@ export default function ActivitiesScreen() {
     try {
       await changeActivityStatus(id, "archived");
       setMenuActivityId(null);
-      await refresh();
     } catch (caught) {
       setError(
         caught instanceof Error
           ? caught.message
           : "Could not archive activity.",
       );
+      return;
     }
+    await refresh();
+    try {
+      await reconcileReminderSchedule();
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? `Activity archived, but reminders could not be refreshed: ${caught.message}`
+          : "Activity archived, but reminders could not be refreshed.",
+      );
+    }
+  };
+
+  const confirmDeleteActivity = (item: ActivityRow) => {
+    const name = item.config?.name ?? "this activity";
+    Alert.alert(
+      "Delete activity?",
+      `This permanently deletes "${name}" and its activity history, removes it from groups, and updates their history counts. Groups left with fewer than two activities will be archived.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: () => {
+            void (async () => {
+              setMenuActivityId(null);
+              setError("");
+              try {
+                await deleteActivity(item.id);
+              } catch (caught) {
+                await refresh();
+                setError(
+                  caught instanceof Error
+                    ? caught.message
+                    : "Could not delete activity.",
+                );
+                return;
+              }
+              await refresh();
+              try {
+                await reconcileReminderSchedule();
+              } catch (caught) {
+                setError(
+                  caught instanceof Error
+                    ? `Activity deleted, but reminders could not be refreshed: ${caught.message}`
+                    : "Activity deleted, but reminders could not be refreshed.",
+                );
+              }
+            })();
+          },
+        },
+      ],
+      { cancelable: true },
+    );
   };
 
   return (
@@ -365,6 +420,16 @@ export default function ActivitiesScreen() {
                     >
                       <Circle size={18} color="#AAB1BF" />
                       <ThemedText type="small">Cancel</ThemedText>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      className="flex-row items-center gap-3 rounded-xl px-3 py-2.5"
+                      onPress={() => confirmDeleteActivity(item)}
+                    >
+                      <Trash size={18} color="#FF8A8A" />
+                      <ThemedText className="text-[#FF8A8A]">
+                        Delete permanently
+                      </ThemedText>
                     </Pressable>
                   </View>
                 ) : null}
