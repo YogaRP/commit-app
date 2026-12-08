@@ -7,6 +7,8 @@ const DATABASE_NAME = "commit.db";
 const DATABASE_VERSION = 2;
 
 let databasePromise: Promise<SQLite.SQLiteDatabase> | null = null;
+// Expo's non-exclusive transactions share a connection, so serialize callers.
+let transactionQueue: Promise<void> = Promise.resolve();
 
 export function getDatabase(): Promise<SQLite.SQLiteDatabase> {
   if (!databasePromise) {
@@ -45,13 +47,23 @@ export async function withTransaction<T>(
   work: (db: SQLite.SQLiteDatabase) => Promise<T>
 ): Promise<T> {
   const db = await getDatabase();
-  let result: T;
-
-  await db.withTransactionAsync(async () => {
-    result = await work(db);
+  let release!: () => void;
+  const previousTransaction = transactionQueue;
+  transactionQueue = new Promise<void>((resolve) => {
+    release = resolve;
   });
+  await previousTransaction;
 
-  return result!;
+  try {
+    let result!: T;
+    await db.withTransactionAsync(async () => {
+      result = await work(db);
+    });
+
+    return result;
+  } finally {
+    release();
+  }
 }
 
 export async function resetDatabase(): Promise<void> {

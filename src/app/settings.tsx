@@ -3,11 +3,15 @@ import { useEffect, useState } from "react";
 import {
   Bell,
   MessageSquareText,
+  Pencil,
   Plus,
   Trash2,
 } from "lucide-react-native";
 import {
   Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
   Pressable,
   ScrollView,
   Switch,
@@ -45,6 +49,7 @@ export default function SettingsScreen() {
   const [endTime, setEndTime] = useState("20:00");
   const [interval, setInterval] = useState("60");
   const [messages, setMessages] = useState<MessageDraft[]>([]);
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [permissionGranted, setPermissionGranted] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -63,9 +68,7 @@ export default function SettingsScreen() {
           setEndTime(settings.reminder_end_time);
           setInterval(String(settings.reminder_interval_minutes));
         }
-        setMessages(
-          savedMessages.map(({ id, message }) => ({ id, message })),
-        );
+        setMessages(savedMessages.map(({ id, message }) => ({ id, message })));
         setPermissionGranted(granted);
       })
       .catch((caught) => {
@@ -82,6 +85,16 @@ export default function SettingsScreen() {
       current.map((item) => (item.id === id ? { ...item, message } : item)),
     );
   };
+
+  const addMessage = () => {
+    const message = { id: createMessageId(), message: "" };
+    setMessages((current) => [...current, message]);
+    setEditingMessageId(message.id);
+  };
+
+  const editingMessage = messages.find(
+    (item) => item.id === editingMessageId,
+  );
 
   const allowNotifications = async () => {
     setRequestingPermission(true);
@@ -122,7 +135,9 @@ export default function SettingsScreen() {
       return;
     }
     if (!Number.isSafeInteger(minutes) || minutes < 1) {
-      setError("Reminder interval must be a whole number of at least one minute.");
+      setError(
+        "Reminder interval must be a whole number of at least one minute.",
+      );
       return;
     }
 
@@ -281,23 +296,30 @@ export default function SettingsScreen() {
             <View className="min-w-0 flex-1">
               <ThemedText type="smallBold">Custom reminder text</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                A random saved message is used for each reminder. Leave the
-                list empty to use a progress summary.
+                A random saved message is used for each reminder. Leave the list
+                empty to use a progress summary.
               </ThemedText>
             </View>
           </View>
 
           {messages.map((item, index) => (
             <View key={item.id} className="flex-row items-center gap-2">
-              <TextInput
-                accessibilityLabel={`Custom reminder message ${index + 1}`}
-                value={item.message}
-                onChangeText={(text) => updateMessage(item.id, text)}
-                placeholder="Write a reminder..."
-                placeholderTextColor="#858B96"
-                className={`${fieldClass} min-w-0 flex-1`}
-                multiline
-              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Edit custom reminder message ${index + 1}`}
+                className="min-h-12 min-w-0 flex-1 flex-row items-center gap-3 rounded-2xl border border-[#34363A] bg-[#111214] px-4 py-3"
+                onPress={() => setEditingMessageId(item.id)}
+              >
+                <ThemedText
+                  type="small"
+                  themeColor="textSecondary"
+                  numberOfLines={2}
+                  className="min-w-0 flex-1"
+                >
+                  {item.message || "Tap to write a reminder..."}
+                </ThemedText>
+                <Pencil size={17} color="#AAB1BF" />
+              </Pressable>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Remove custom reminder message ${index + 1}`}
@@ -316,12 +338,7 @@ export default function SettingsScreen() {
           <Pressable
             accessibilityRole="button"
             className="min-h-11 flex-row items-center justify-center gap-2 rounded-xl bg-[#222326]"
-            onPress={() =>
-              setMessages((current) => [
-                ...current,
-                { id: createMessageId(), message: "" },
-              ])
-            }
+            onPress={addMessage}
           >
             <Plus size={19} color="#68E39B" />
             <ThemedText type="smallBold" className="text-[#68E39B]">
@@ -347,6 +364,46 @@ export default function SettingsScreen() {
           </ThemedText>
         </Pressable>
       </ScrollView>
+
+      <Modal
+        animationType="fade"
+        transparent
+        visible={editingMessageId !== null}
+        onRequestClose={() => setEditingMessageId(null)}
+      >
+        <KeyboardAvoidingView
+          className="flex-1"
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
+          <View className="flex-1 justify-center bg-black/70 px-5">
+            <View className="gap-4 rounded-[26px] border border-[#34363A] bg-[#191A1C] p-5">
+              <ThemedText type="smallBold">Edit reminder message</ThemedText>
+              <TextInput
+                accessibilityLabel="Edit reminder message"
+                autoFocus
+                value={editingMessage?.message ?? ""}
+                onChangeText={(text) => {
+                  if (editingMessageId) updateMessage(editingMessageId, text);
+                }}
+                placeholder="Write a reminder..."
+                placeholderTextColor="#858B96"
+                className={`${fieldClass} min-h-36 max-h-48 text-base`}
+                multiline
+                textAlignVertical="top"
+              />
+              <Pressable
+                accessibilityRole="button"
+                className="min-h-11 items-center justify-center rounded-xl bg-[#68E39B]"
+                onPress={() => setEditingMessageId(null)}
+              >
+                <ThemedText type="smallBold" className="text-[#111318]">
+                  Done
+                </ThemedText>
+              </Pressable>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </Screen>
   );
 }

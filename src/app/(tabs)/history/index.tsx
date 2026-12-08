@@ -531,7 +531,6 @@ export default function HistoryScreen() {
             />
           ) : (
             events.map((event) => {
-              console.log(events);
               const completed = event.status === "completed";
               const pending = event.status === "pending";
               const eventColor = completed

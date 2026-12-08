@@ -1,9 +1,5 @@
 import { useCallback, useState } from "react";
-import {
-  router,
-  useFocusEffect,
-  useLocalSearchParams,
-} from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import {
   Archive,
   CalendarDays,
@@ -190,7 +186,8 @@ export default function EditActivityScreen() {
             </View>
             <View className="gap-2">
               <ThemedText type="smallBold">
-                Description <ThemedText themeColor="textSecondary">(optional)</ThemedText>
+                Description{" "}
+                <ThemedText themeColor="textSecondary">(optional)</ThemedText>
               </ThemedText>
               <TextInput
                 accessibilityLabel="Description (optional)"

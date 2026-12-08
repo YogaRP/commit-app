@@ -22,8 +22,8 @@ export default function RootLayout() {
       console.error("Could not initialize the database.", error);
     });
 
-    const syncReminders = () => {
-      reconcileReminderSchedule().catch((error) => {
+    const syncReminders = async () => {
+      await reconcileReminderSchedule().catch((error) => {
         console.error("Could not refresh reminder notifications.", error);
       });
     };

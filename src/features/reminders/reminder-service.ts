@@ -8,7 +8,7 @@ import {
 } from "@/db/repositories";
 import { toLocalDateKey } from "@/utils/dates";
 
-export const REMINDER_CHANNEL_ID = "commitment-reminders";
+const REMINDER_CHANNEL_ID = "commitment-reminders";
 const REMINDER_KIND = "commitment-reminder";
 
 export function setReminderNotificationHandler() {
@@ -24,10 +24,11 @@ export function setReminderNotificationHandler() {
 
 async function ensureReminderChannel() {
   if (Platform.OS !== "android") return;
-  // await Notifications.setNotificationChannelAsync("REMINDER_CHANNEL_ID", {
-  //   name: "Commitment reminders",
-  //   importance: Notifications.AndroidImportance.DEFAULT,
-  // });
+  await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
+    name: "Commitment reminders",
+    importance: Notifications.AndroidImportance.DEFAULT,
+    lightColor: "#6EE7B7",
+  });
 }
 
 export async function getReminderPermissionGranted(): Promise<boolean> {
@@ -170,6 +171,8 @@ async function reconcileReminderScheduleOnce(): Promise<void> {
           content: {
             title: "Commit",
             body: message,
+            sound: "default",
+            color: "#6EE7B7",
             data: {
               kind: REMINDER_KIND,
               date: toLocalDateKey(date),
