@@ -2,6 +2,7 @@ import { withTransaction } from "@/db/client";
 import type { DailyActivityRecord } from "@/db/types";
 import { recalculateIndividualStreak } from "@/features/streaks/streak-service";
 import { reconcileTogetherStreaks } from "@/features/streaks/streak-service";
+import { refreshWidgets } from "@/features/widgets/widget-service";
 import { toLocalDateKey, toUtcTimestamp } from "@/utils/dates";
 
 type CommitmentRow = DailyActivityRecord & {
@@ -163,7 +164,11 @@ export async function completeActivity(recordId: string): Promise<void> {
       recordId,
     );
   });
-  if (activityId) await recalculateIndividualStreak(activityId);
+  if (activityId) {
+    await recalculateIndividualStreak(activityId);
+    await reconcileTogetherStreaks(toLocalDateKey());
+    await refreshWidgets();
+  }
 }
 
 export async function undoActivityCompletion(recordId: string): Promise<void> {
@@ -188,5 +193,9 @@ export async function undoActivityCompletion(recordId: string): Promise<void> {
       recordId,
     );
   });
-  if (activityId) await recalculateIndividualStreak(activityId);
+  if (activityId) {
+    await recalculateIndividualStreak(activityId);
+    await reconcileTogetherStreaks(toLocalDateKey());
+    await refreshWidgets();
+  }
 }

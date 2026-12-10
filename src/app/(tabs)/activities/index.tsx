@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import {
   Activity as ActivityIcon,
@@ -7,6 +7,7 @@ import {
   ChartNoAxesColumn,
   Check,
   Circle,
+  CirclePause,
   Flame,
   List,
   MoreVertical,
@@ -28,6 +29,11 @@ import {
   listActivities,
 } from "@/features/activities/activity-service";
 import { reconcileReminderSchedule } from "@/features/reminders/reminder-service";
+import {
+  addWidgetTarget,
+  listWidgetSlots,
+  removeWidgetTarget,
+} from "@/features/widgets/widget-service";
 
 type ActivityRow = Activity & {
   config: ActivityConfigVersion | null;
@@ -54,11 +60,30 @@ export default function ActivitiesScreen() {
   const [filter, setFilter] = useState<ActivityFilter>("all");
   const [search, setSearch] = useState("");
   const [menuActivityId, setMenuActivityId] = useState<string | null>(null);
+  const menuBounds = useRef<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  const menuRef = useRef<any>(null);
+  const [widgetActivityIds, setWidgetActivityIds] = useState<Set<string>>(
+    new Set(),
+  );
   const [error, setError] = useState("");
+
+  const closeActivityMenu = () => {
+    menuBounds.current = null;
+    setMenuActivityId(null);
+  };
 
   const refresh = useCallback(async () => {
     try {
-      const [rows, db] = await Promise.all([listActivities(), getDatabase()]);
+      const [rows, db, widgetSlots] = await Promise.all([
+        listActivities(),
+        getDatabase(),
+        listWidgetSlots(),
+      ]);
       const streakRows = await db.getAllAsync<{
         activity_id: string;
         current_streak_after: number | null;
@@ -81,6 +106,13 @@ export default function ActivitiesScreen() {
           ...row,
           currentStreak: streaks.get(row.id) ?? 0,
         })),
+      );
+      setWidgetActivityIds(
+        new Set(
+          widgetSlots
+            .filter((slot) => slot.target_type === "activity")
+            .map((slot) => slot.target_id),
+        ),
       );
       setError("");
     } catch (caught) {
@@ -120,7 +152,7 @@ export default function ActivitiesScreen() {
   const archiveActivity = async (id: string) => {
     try {
       await changeActivityStatus(id, "archived");
-      setMenuActivityId(null);
+      closeActivityMenu();
     } catch (caught) {
       setError(
         caught instanceof Error
@@ -141,6 +173,30 @@ export default function ActivitiesScreen() {
     }
   };
 
+  const toggleWidget = async (item: ActivityRow) => {
+    const alreadyAdded = widgetActivityIds.has(item.id);
+    setError("");
+    try {
+      if (alreadyAdded) {
+        await removeWidgetTarget("activity", item.id);
+      } else {
+        const slot = await addWidgetTarget("activity", item.id);
+        Alert.alert(
+          "Widget ready",
+          `Commit Streak ${slot} is assigned. Long-press your home screen, choose Widgets → Commit, then add Commit Streak ${slot}.`,
+        );
+      }
+      closeActivityMenu();
+      await refresh();
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Could not update this widget.",
+      );
+    }
+  };
+
   const confirmDeleteActivity = (item: ActivityRow) => {
     const name = item.config?.name ?? "this activity";
     Alert.alert(
@@ -153,7 +209,7 @@ export default function ActivitiesScreen() {
           style: "destructive",
           onPress: () => {
             void (async () => {
-              setMenuActivityId(null);
+              closeActivityMenu();
               setError("");
               try {
                 await deleteActivity(item.id);
@@ -186,7 +242,22 @@ export default function ActivitiesScreen() {
 
   return (
     <Screen>
-      <View className="flex-1 gap-4">
+      <View
+        className="flex-1 gap-4"
+        onStartShouldSetResponderCapture={(event) => {
+          if (menuActivityId === null || !menuBounds.current) return false;
+          const { pageX, pageY } = event.nativeEvent;
+          const { x, y, width, height } = menuBounds.current;
+          const touchIsInsideMenu =
+            pageX >= x &&
+            pageX <= x + width &&
+            pageY >= y &&
+            pageY <= y + height;
+          if (touchIsInsideMenu) return false;
+          closeActivityMenu();
+          return true;
+        }}
+      >
         <View className="flex-row items-center justify-between pt-2">
           <View className="flex-row items-center gap-3">
             <View className="h-10 w-10 items-center justify-center">
@@ -312,7 +383,7 @@ export default function ActivitiesScreen() {
               }
             />
           ) : (
-            visibleActivities.map((item) => (
+            visibleActivities.map((item: ActivityRow) => (
               <View
                 key={item.id}
                 className={`relative rounded-[26px] border border-[#2D3035] bg-[#191A1C] p-4 ${
@@ -321,10 +392,16 @@ export default function ActivitiesScreen() {
               >
                 <View className="flex-row items-center gap-4">
                   <View
-                    className={`h-[58px] w-[58px] items-center justify-center rounded-[18px] ${item.config?.status === "archived" ? "bg-red-400" : "bg-[#68E39B]"}`}
+                    className={`h-[58px] w-[58px] items-center justify-center rounded-[18px] ${item.config?.status === "archived" ? "bg-red-400" : item.config?.status === "inactive" ? "bg-[#F28C55]" : "bg-[#68E39B]"}`}
                   >
                     {item.config?.status === "archived" ? (
                       <Archive size={34} color="#111318" strokeWidth={2.5} />
+                    ) : item.config?.status === "inactive" ? (
+                      <CirclePause
+                        size={34}
+                        color="#111318"
+                        strokeWidth={2.5}
+                      />
                     ) : (
                       <ActivityIcon
                         size={34}
@@ -381,21 +458,37 @@ export default function ActivitiesScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`More options for ${item.config?.name ?? "activity"}`}
                     className="h-10 w-8 items-center justify-center"
-                    onPress={() =>
+                    onPress={() => {
+                      menuBounds.current = null;
                       setMenuActivityId((current) =>
                         current === item.id ? null : item.id,
-                      )
-                    }
+                      );
+                    }}
                   >
                     <MoreVertical size={23} color="#AAB1BF" />
                   </Pressable>
                 </View>
                 {menuActivityId === item.id ? (
-                  <View className="absolute right-0 top-12 z-20 min-w-[154px] rounded-2xl border border-[#34363A] bg-[#222326] p-2">
+                  <View
+                    ref={menuRef}
+                    onLayout={() => {
+                      menuRef.current?.measureInWindow(
+                        (
+                          x: number,
+                          y: number,
+                          width: number,
+                          height: number,
+                        ) => {
+                          menuBounds.current = { x, y, width, height };
+                        },
+                      );
+                    }}
+                    className="absolute right-0 top-12 z-20 min-w-[154px] rounded-2xl border border-[#34363A] bg-[#222326] p-2"
+                  >
                     <Pressable
                       className="flex-row items-center gap-3 rounded-xl px-3 py-2.5"
                       onPress={() => {
-                        setMenuActivityId(null);
+                        closeActivityMenu();
                         router.push({
                           pathname: "/activities/[id]",
                           params: { id: item.id },
@@ -405,6 +498,28 @@ export default function ActivitiesScreen() {
                       <List size={18} color="#D8DCE5" />
                       <ThemedText type="small">Edit</ThemedText>
                     </Pressable>
+                    {widgetActivityIds.has(item.id) ||
+                    item.config?.status === "active" ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        className="flex-row items-center gap-3 rounded-xl px-3 py-2.5"
+                        onPress={() => void toggleWidget(item)}
+                      >
+                        <Flame
+                          size={18}
+                          color={
+                            widgetActivityIds.has(item.id)
+                              ? "#F9A649"
+                              : "#D8DCE5"
+                          }
+                        />
+                        <ThemedText type="small">
+                          {widgetActivityIds.has(item.id)
+                            ? "Remove from widget"
+                            : "Add to widget"}
+                        </ThemedText>
+                      </Pressable>
+                    ) : null}
                     {item.config?.status !== "archived" ? (
                       <Pressable
                         className="flex-row items-center gap-3 rounded-xl px-3 py-2.5"
@@ -414,13 +529,6 @@ export default function ActivitiesScreen() {
                         <ThemedText type="small">Archive</ThemedText>
                       </Pressable>
                     ) : null}
-                    <Pressable
-                      className="flex-row items-center gap-3 rounded-xl px-3 py-2.5"
-                      onPress={() => setMenuActivityId(null)}
-                    >
-                      <Circle size={18} color="#AAB1BF" />
-                      <ThemedText type="small">Cancel</ThemedText>
-                    </Pressable>
                     <Pressable
                       accessibilityRole="button"
                       className="flex-row items-center gap-3 rounded-xl px-3 py-2.5"

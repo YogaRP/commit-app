@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Circle,
   Clock3,
+  Flame,
   ListChecks,
   RotateCcw,
   Save,
@@ -27,6 +28,11 @@ import {
 import { Screen } from "@/components/ui/screen";
 import { ThemedText } from "@/components/themed-text";
 import { listActivities } from "@/features/activities/activity-service";
+import {
+  addWidgetTarget,
+  listWidgetSlots,
+  removeWidgetTarget,
+} from "@/features/widgets/widget-service";
 import {
   changeGroupStatus,
   deleteGroup,
@@ -80,12 +86,13 @@ export default function EditGroupScreen() {
   const [status, setStatus] = useState<"active" | "inactive" | "archived">(
     "active",
   );
+  const [widgetAdded, setWidgetAdded] = useState(false);
   const [error, setError] = useState("");
 
   useFocusEffect(
     useCallback(() => {
-      Promise.all([listActivities(), listGroupRows()])
-        .then(([activityRows, groupRows]) => {
+      Promise.all([listActivities(), listGroupRows(), listWidgetSlots()])
+        .then(([activityRows, groupRows, widgetSlots]) => {
           setActivities(
             activityRows.filter((item) => item.config?.status === "active"),
           );
@@ -99,6 +106,12 @@ export default function EditGroupScreen() {
           setScheduleMode(group.config.schedule_mode);
           setCustomDays(group.days);
           setStatus(group.config.status);
+          setWidgetAdded(
+            widgetSlots.some(
+              (slot) =>
+                slot.target_type === "group" && slot.target_id === group.id,
+            ),
+          );
           setError("");
         })
         .catch((caught) =>
@@ -153,6 +166,30 @@ export default function EditGroupScreen() {
     } catch (caught) {
       setError(
         caught instanceof Error ? caught.message : "Could not save group.",
+      );
+    }
+  };
+
+  const toggleWidget = async () => {
+    if (!id) return;
+    setError("");
+    try {
+      if (widgetAdded) {
+        await removeWidgetTarget("group", id);
+        setWidgetAdded(false);
+      } else {
+        const slot = await addWidgetTarget("group", id);
+        setWidgetAdded(true);
+        Alert.alert(
+          "Widget ready",
+          `Commit Streak ${slot} is assigned. Long-press your home screen, choose Widgets → Commit, then add Commit Streak ${slot} (2x2) or Commit Streak ${slot} Wide (4x2).`,
+        );
+      }
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Could not update this widget.",
       );
     }
   };
@@ -484,6 +521,21 @@ export default function EditGroupScreen() {
 
           <View className="gap-2 rounded-[24px] border border-[#2D3035] bg-[#191A1C] p-4">
             <ThemedText type="smallBold">Group status</ThemedText>
+            {widgetAdded || status === "active" ? (
+              <Pressable
+                accessibilityRole="button"
+                className="min-h-12 flex-row items-center gap-3 rounded-2xl bg-[#111214] px-4"
+                onPress={() => void toggleWidget()}
+              >
+                <Flame
+                  size={18}
+                  color={widgetAdded ? "#F9A649" : "#AAB1BF"}
+                />
+                <ThemedText type="smallBold">
+                  {widgetAdded ? "Remove from widget" : "Add to widget"}
+                </ThemedText>
+              </Pressable>
+            ) : null}
             {status !== "archived" ? (
               <Pressable
                 accessibilityRole="button"

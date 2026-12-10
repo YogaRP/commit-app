@@ -1,7 +1,9 @@
-import { router } from "expo-router";
-import { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
 import {
+  Ban,
   Bell,
+  Flame,
   MessageSquareText,
   Pencil,
   Plus,
@@ -32,12 +34,19 @@ import {
   requestReminderPermission,
 } from "@/features/reminders/reminder-service";
 import { toUtcTimestamp } from "@/utils/dates";
+import {
+  listWidgetSlots,
+  removeWidgetTarget,
+  type WidgetSlotSummary,
+} from "@/features/widgets/widget-service";
 
 type MessageDraft = Pick<NotificationMessage, "id" | "message">;
 
 const timePattern = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const fieldClass =
   "rounded-2xl border border-[#34363A] bg-[#111214] px-4 py-3 text-[#F4F6FB]";
+
+const MAX_EDITING_MESSAGE_LENGTH = 50;
 
 function createMessageId() {
   return `reminder-message-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -49,6 +58,7 @@ export default function SettingsScreen() {
   const [endTime, setEndTime] = useState("20:00");
   const [interval, setInterval] = useState("60");
   const [messages, setMessages] = useState<MessageDraft[]>([]);
+  const [widgetSlots, setWidgetSlots] = useState<WidgetSlotSummary[]>([]);
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [permissionGranted, setPermissionGranted] = useState(false);
   const [error, setError] = useState("");
@@ -60,8 +70,9 @@ export default function SettingsScreen() {
       settingsRepository.get(),
       notificationMessageRepository.list(),
       getReminderPermissionGranted(),
+      listWidgetSlots(),
     ])
-      .then(([settings, savedMessages, granted]) => {
+      .then(([settings, savedMessages, granted, savedWidgetSlots]) => {
         if (settings) {
           setEnabled(settings.reminder_enabled === 1);
           setStartTime(settings.reminder_start_time);
@@ -70,6 +81,7 @@ export default function SettingsScreen() {
         }
         setMessages(savedMessages.map(({ id, message }) => ({ id, message })));
         setPermissionGranted(granted);
+        setWidgetSlots(savedWidgetSlots);
       })
       .catch((caught) => {
         setError(
@@ -79,6 +91,20 @@ export default function SettingsScreen() {
         );
       });
   }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      listWidgetSlots()
+        .then(setWidgetSlots)
+        .catch((caught) => {
+          setError(
+            caught instanceof Error
+              ? caught.message
+              : "Could not load widget assignments.",
+          );
+        });
+    }, []),
+  );
 
   const updateMessage = (id: string, message: string) => {
     setMessages((current) =>
@@ -92,9 +118,7 @@ export default function SettingsScreen() {
     setEditingMessageId(message.id);
   };
 
-  const editingMessage = messages.find(
-    (item) => item.id === editingMessageId,
-  );
+  const editingMessage = messages.find((item) => item.id === editingMessageId);
 
   const allowNotifications = async () => {
     setRequestingPermission(true);
@@ -191,6 +215,63 @@ export default function SettingsScreen() {
           Settings
         </ThemedText>
 
+        <View className="gap-3 rounded-[26px] border border-[#2D3035] bg-[#191A1C] p-4">
+          <View className="flex-row items-center gap-3">
+            <Flame size={22} color="#F9A649" />
+            <View className="min-w-0 flex-1">
+              <ThemedText type="smallBold">
+                Widgets · {widgetSlots.length}/8
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Add an activity or group from its list. Then add its slot from
+                your Android home screen. Groups also have a Wide (4x2) layout.
+              </ThemedText>
+            </View>
+          </View>
+          {widgetSlots.length === 0 ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              No widget items yet.
+            </ThemedText>
+          ) : (
+            widgetSlots.map((slot) => (
+              <View
+                key={slot.slot_index}
+                className="flex-row items-center gap-3 rounded-2xl bg-[#111214] px-3 py-2.5"
+              >
+                <View className="min-w-0 flex-1">
+                  <ThemedText type="smallBold" numberOfLines={1}>
+                    Commit Streak {slot.slot_index} · {slot.target_name}
+                  </ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {slot.target_type === "group" ? "Group" : "Activity"}
+                    {slot.availability !== "active"
+                      ? ` · ${slot.availability === "archived" ? "Archived" : slot.availability === "inactive" ? "Inactive" : "Needs update"}`
+                      : ""}
+                  </ThemedText>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove Commit Streak ${slot.slot_index}`}
+                  className="h-10 w-10 items-center justify-center rounded-full bg-[#2A1B1D]"
+                  onPress={() => {
+                    void removeWidgetTarget(slot.target_type, slot.target_id)
+                      .then(() => listWidgetSlots().then(setWidgetSlots))
+                      .catch((caught) => {
+                        setError(
+                          caught instanceof Error
+                            ? caught.message
+                            : "Could not remove this widget item.",
+                        );
+                      });
+                  }}
+                >
+                  <Trash2 size={17} color="#FF8A8A" />
+                </Pressable>
+              </View>
+            ))
+          )}
+        </View>
+
         <View className="gap-4 rounded-[26px] border border-[#2D3035] bg-[#191A1C] p-4">
           <View className="flex-row items-center gap-3">
             <Bell size={22} color="#68E39B" />
@@ -251,6 +332,7 @@ export default function SettingsScreen() {
                   className={fieldClass}
                   keyboardType="numbers-and-punctuation"
                   maxLength={5}
+                  style={{ paddingLeft: "4px" }}
                 />
               </View>
               <View className="min-w-0 flex-1 gap-1">
@@ -266,6 +348,7 @@ export default function SettingsScreen() {
                   className={fieldClass}
                   keyboardType="numbers-and-punctuation"
                   maxLength={5}
+                  style={{ paddingLeft: "4px" }}
                 />
               </View>
             </View>
@@ -282,6 +365,7 @@ export default function SettingsScreen() {
                 placeholderTextColor="#858B96"
                 keyboardType="number-pad"
                 className={`${fieldClass} min-w-0 flex-1`}
+                style={{ paddingLeft: "4px" }}
               />
               <ThemedText type="small" themeColor="textSecondary">
                 minutes
@@ -294,7 +378,12 @@ export default function SettingsScreen() {
           <View className="flex-row items-center gap-3">
             <MessageSquareText size={21} color="#9B70F5" />
             <View className="min-w-0 flex-1">
-              <ThemedText type="smallBold">Custom reminder text</ThemedText>
+              <View className="flex-row justify-between">
+                <ThemedText type="smallBold">Custom reminder text</ThemedText>
+                <ThemedText type="default" className="text-[#68E39B] mr-4">
+                  {messages.length} / 5
+                </ThemedText>
+              </View>
               <ThemedText type="small" themeColor="textSecondary">
                 A random saved message is used for each reminder. Leave the list
                 empty to use a progress summary.
@@ -339,11 +428,23 @@ export default function SettingsScreen() {
             accessibilityRole="button"
             className="min-h-11 flex-row items-center justify-center gap-2 rounded-xl bg-[#222326]"
             onPress={addMessage}
+            disabled={messages.length === 5}
           >
-            <Plus size={19} color="#68E39B" />
-            <ThemedText type="smallBold" className="text-[#68E39B]">
-              Add custom text
-            </ThemedText>
+            {messages.length === 5 ? (
+              <>
+                <Ban size={19} color="#68E39B" />
+                <ThemedText type="smallBold" className="text-[#68E39B]">
+                  Cannot add more custom text
+                </ThemedText>
+              </>
+            ) : (
+              <>
+                <Plus size={19} color="#68E39B" />
+                <ThemedText type="smallBold" className="text-[#68E39B]">
+                  Add custom text
+                </ThemedText>
+              </>
+            )}
           </Pressable>
         </View>
 
@@ -377,9 +478,9 @@ export default function SettingsScreen() {
         >
           <View className="flex-1 justify-center bg-black/70 px-5">
             <View className="gap-4 rounded-[26px] border border-[#34363A] bg-[#191A1C] p-5">
-              <ThemedText type="smallBold">Edit reminder message</ThemedText>
+              <ThemedText type="smallBold">Write reminder message</ThemedText>
               <TextInput
-                accessibilityLabel="Edit reminder message"
+                accessibilityLabel="Write reminder message"
                 autoFocus
                 value={editingMessage?.message ?? ""}
                 onChangeText={(text) => {
@@ -390,7 +491,11 @@ export default function SettingsScreen() {
                 className={`${fieldClass} min-h-36 max-h-48 text-base`}
                 multiline
                 textAlignVertical="top"
+                maxLength={50}
               />
+              <ThemedText type="small" className="text-right">
+                {editingMessage?.message.length} / {MAX_EDITING_MESSAGE_LENGTH}
+              </ThemedText>
               <Pressable
                 accessibilityRole="button"
                 className="min-h-11 items-center justify-center rounded-xl bg-[#68E39B]"

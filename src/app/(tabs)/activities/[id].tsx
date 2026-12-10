@@ -182,6 +182,9 @@ export default function EditActivityScreen() {
                 placeholderTextColor="#858B96"
                 className={inputClass}
                 returnKeyType="next"
+                style={{
+                  paddingLeft: "4px",
+                }}
               />
             </View>
             <View className="gap-2">
@@ -196,7 +199,7 @@ export default function EditActivityScreen() {
                 placeholder="What do you want to focus on?"
                 placeholderTextColor="#858B96"
                 className={`${inputClass} min-h-24`}
-                style={{ textAlignVertical: "top" }}
+                style={{ textAlignVertical: "top", paddingLeft: "4px" }}
                 multiline
               />
             </View>
@@ -216,6 +219,9 @@ export default function EditActivityScreen() {
                 placeholderTextColor="#858B96"
                 className={`${inputClass} min-w-0 flex-1`}
                 keyboardType="decimal-pad"
+                style={{
+                  paddingLeft: "4px",
+                }}
               />
               <TextInput
                 accessibilityLabel="Target unit"
@@ -224,6 +230,9 @@ export default function EditActivityScreen() {
                 placeholder="Unit (e.g. pages)"
                 placeholderTextColor="#858B96"
                 className={`${inputClass} min-w-0 flex-1`}
+                style={{
+                  paddingLeft: "4px",
+                }}
               />
             </View>
           </View>
@@ -232,6 +241,37 @@ export default function EditActivityScreen() {
             <View className="flex-row items-center gap-2">
               <CalendarDays size={19} color="#68E39B" />
               <ThemedText type="smallBold">Schedule</ThemedText>
+            </View>
+            <View className="flex-row flex-wrap gap-2">
+              {[
+                { label: "Weekdays", days: [1, 2, 3, 4, 5] },
+                { label: "Weekend", days: [6, 7] },
+                { label: "Every day", days: [1, 2, 3, 4, 5, 6, 7] },
+              ].map(({ label, days }) => {
+                const selected =
+                  days.length === activeDays.length &&
+                  days.every((day) => activeDays.includes(day));
+                return (
+                  <Pressable
+                    key={label}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    className={`rounded-full border px-3.5 py-2 ${
+                      selected
+                        ? "border-[#68E39B] bg-[#68E39B]/15"
+                        : "border-[#34363A] bg-[#111214]"
+                    }`}
+                    onPress={() => setActiveDays(days)}
+                  >
+                    <ThemedText
+                      type="small"
+                      className={selected ? "text-[#68E39B]" : "text-[#AAB1BF]"}
+                    >
+                      {label}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
             </View>
             <View className="flex-row gap-2">
               {dayNames.map((day, index) => {

@@ -92,3 +92,10 @@ export type NotificationMessage = {
   message: string;
   created_at: string;
 };
+
+export type WidgetSlot = {
+  slot_index: number;
+  target_type: "activity" | "group";
+  target_id: string;
+  created_at: string;
+};

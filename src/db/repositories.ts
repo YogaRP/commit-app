@@ -17,7 +17,7 @@ export const activityRepository = {
         "INSERT INTO activities (id, created_at, updated_at) VALUES (?, ?, ?)",
         activity.id,
         activity.created_at,
-        activity.updated_at
+        activity.updated_at,
       );
     });
   },
@@ -26,7 +26,7 @@ export const activityRepository = {
     const { getDatabase } = await import("./client");
     const db = await getDatabase();
     return db.getAllAsync<Activity>(
-      "SELECT id, created_at, updated_at FROM activities ORDER BY created_at"
+      "SELECT id, created_at, updated_at FROM activities ORDER BY created_at",
     );
   },
 
@@ -35,7 +35,7 @@ export const activityRepository = {
     const db = await getDatabase();
     return db.getFirstAsync<Activity>(
       "SELECT id, created_at, updated_at FROM activities WHERE id = ?",
-      id
+      id,
     );
   },
 };
@@ -58,7 +58,7 @@ export const activityConfigRepository = {
         config.status,
         config.effective_from,
         config.effective_to,
-        config.created_at
+        config.created_at,
       );
 
       for (const day of days) {
@@ -67,7 +67,7 @@ export const activityConfigRepository = {
            (id, config_version_id, day_of_week) VALUES (?, ?, ?)`,
           `${config.id}:${day}`,
           config.id,
-          day
+          day,
         );
       }
     });
@@ -90,7 +90,7 @@ export const activityConfigRepository = {
        LIMIT 1`,
       activityId,
       date,
-      date
+      date,
     );
   },
 
@@ -101,7 +101,7 @@ export const activityConfigRepository = {
       `SELECT day_of_week FROM activity_config_days
        WHERE config_version_id = ?
        ORDER BY day_of_week`,
-      configVersionId
+      configVersionId,
     );
     return rows.map((row) => row.day_of_week);
   },
@@ -112,7 +112,7 @@ export const activityConfigRepository = {
     const { getDatabase } = await import("./client");
     const db = await getDatabase();
     const activities = await db.getAllAsync<Activity>(
-      "SELECT id, created_at, updated_at FROM activities ORDER BY created_at DESC"
+      "SELECT id, created_at, updated_at FROM activities ORDER BY created_at DESC",
     );
 
     const result = [];
@@ -122,15 +122,17 @@ export const activityConfigRepository = {
          WHERE activity_id = ?
          ORDER BY effective_from DESC, version DESC
          LIMIT 1`,
-        activity.id
+        activity.id,
       );
       const days = config
-        ? (await db.getAllAsync<{ day_of_week: number }>(
-            `SELECT day_of_week FROM activity_config_days
+        ? (
+            await db.getAllAsync<{ day_of_week: number }>(
+              `SELECT day_of_week FROM activity_config_days
              WHERE config_version_id = ?
              ORDER BY day_of_week`,
-            config.id
-          )).map((row) => row.day_of_week)
+              config.id,
+            )
+          ).map((row) => row.day_of_week)
         : [];
       result.push({ ...activity, config, days });
     }
@@ -145,7 +147,7 @@ export const groupRepository = {
         "INSERT INTO together_groups (id, created_at, updated_at) VALUES (?, ?, ?)",
         group.id,
         group.created_at,
-        group.updated_at
+        group.updated_at,
       );
     });
   },
@@ -154,7 +156,7 @@ export const groupRepository = {
     const { getDatabase } = await import("./client");
     const db = await getDatabase();
     return db.getAllAsync<TogetherGroup>(
-      "SELECT id, created_at, updated_at FROM together_groups ORDER BY created_at"
+      "SELECT id, created_at, updated_at FROM together_groups ORDER BY created_at",
     );
   },
 };
@@ -163,7 +165,7 @@ export const groupConfigRepository = {
   async create(
     config: GroupConfigVersion,
     memberIds: string[],
-    evaluationDays: number[]
+    evaluationDays: number[],
   ): Promise<void> {
     await withTransaction(async (db) => {
       await db.runAsync(
@@ -179,7 +181,7 @@ export const groupConfigRepository = {
         config.status,
         config.effective_from,
         config.effective_to,
-        config.created_at
+        config.created_at,
       );
 
       for (const activityId of memberIds) {
@@ -188,7 +190,7 @@ export const groupConfigRepository = {
            (id, config_version_id, activity_id) VALUES (?, ?, ?)`,
           `${config.id}:${activityId}`,
           config.id,
-          activityId
+          activityId,
         );
       }
 
@@ -198,7 +200,7 @@ export const groupConfigRepository = {
            (id, config_version_id, day_of_week) VALUES (?, ?, ?)`,
           `${config.id}:${day}`,
           config.id,
-          day
+          day,
         );
       }
     });
@@ -227,7 +229,7 @@ export const dailyRecordRepository = {
         record.current_streak_after,
         record.longest_streak_after,
         record.created_at,
-        record.updated_at
+        record.updated_at,
       );
     });
   },
@@ -238,7 +240,7 @@ export const dailyRecordRepository = {
     return db.getAllAsync<DailyActivityRecord>(
       `SELECT * FROM daily_activity_records
        WHERE commitment_date = ? ORDER BY created_at`,
-      date
+      date,
     );
   },
 
@@ -248,7 +250,7 @@ export const dailyRecordRepository = {
     return db.getAllAsync<DailyGroupRecord>(
       `SELECT * FROM daily_group_records
        WHERE evaluation_date = ? ORDER BY created_at`,
-      date
+      date,
     );
   },
 };
@@ -257,13 +259,20 @@ export const settingsRepository = {
   async get(): Promise<AppSettings | null> {
     const { getDatabase } = await import("./client");
     const db = await getDatabase();
-    return db.getFirstAsync<AppSettings>("SELECT * FROM app_settings WHERE id = 1");
+    return db.getFirstAsync<AppSettings>(
+      "SELECT * FROM app_settings WHERE id = 1",
+    );
   },
 
   async save(
     settings: Omit<AppSettings, "id">,
     messages?: Array<Pick<NotificationMessage, "id" | "message">>,
   ): Promise<void> {
+    const allReminders = await notificationMessageRepository.list();
+    if (allReminders.length > 5) {
+      throw new Error("Cannot save more than 5 notification messages.");
+    }
+
     await withTransaction(async (db) => {
       await db.runAsync(
         `INSERT INTO app_settings
@@ -282,7 +291,7 @@ export const settingsRepository = {
         settings.reminder_end_time,
         settings.reminder_interval_minutes,
         settings.timezone_id,
-        settings.updated_at
+        settings.updated_at,
       );
 
       if (messages) {
@@ -310,5 +319,4 @@ export const notificationMessageRepository = {
       "SELECT id, message, created_at FROM notification_messages ORDER BY created_at, id",
     );
   },
-
 };

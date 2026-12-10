@@ -1,9 +1,10 @@
 import "@/global.css";
 
-import { DarkTheme, Stack, ThemeProvider } from "expo-router";
-import { AppState, View } from "react-native";
+import { DarkTheme, router, Stack, ThemeProvider } from "expo-router";
+import { AppState, Platform, View } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
+import { addUserInteractionListener } from "expo-widgets";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { Colors } from "@/constants/theme";
@@ -12,6 +13,11 @@ import {
   reconcileReminderSchedule,
   setReminderNotificationHandler,
 } from "@/features/reminders/reminder-service";
+import {
+  getWidgetSlotTarget,
+  MAX_WIDGET_SLOTS,
+  refreshWidgets,
+} from "@/features/widgets/widget-service";
 
 SplashScreen.preventAutoHideAsync();
 setReminderNotificationHandler();
@@ -27,18 +33,62 @@ export default function RootLayout() {
         console.error("Could not refresh reminder notifications.", error);
       });
     };
-    syncReminders();
+    const syncWidgets = async () => {
+      await refreshWidgets().catch((error) => {
+        console.error("Could not refresh home screen widgets.", error);
+      });
+    };
+    const sync = async () => {
+      await syncReminders();
+      await syncWidgets();
+    };
+    void sync();
 
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") syncReminders();
+      if (state === "active") void sync();
     });
+    const widgetInteraction =
+      Platform.OS === "android"
+        ? addUserInteractionListener((event) => {
+            const slotMatch = /^StreakSlot(\d+)(?:Wide)?$/.exec(event.source);
+            const slotIndex = Number(slotMatch?.[1]);
+            if (
+              !slotMatch ||
+              !Number.isInteger(slotIndex) ||
+              slotIndex < 1 ||
+              slotIndex > MAX_WIDGET_SLOTS
+            ) {
+              return;
+            }
+
+            void getWidgetSlotTarget(slotIndex)
+              .then((target) => {
+                if (!target) {
+                  router.push("/settings");
+                } else if (target.target_type === "activity") {
+                  router.push({
+                    pathname: "/activities/[id]",
+                    params: { id: target.target_id },
+                  });
+                } else {
+                  router.push({
+                    pathname: "/groups/[id]",
+                    params: { id: target.target_id },
+                  });
+                }
+              })
+              .catch((error) => {
+                console.error("Could not open the widget target.", error);
+              });
+          })
+        : null;
     let midnightTimer: ReturnType<typeof setTimeout>;
     const scheduleMidnightRefresh = () => {
       const now = new Date();
       const nextMidnight = new Date(now);
       nextMidnight.setHours(24, 0, 1, 0);
       return setTimeout(() => {
-        syncReminders();
+        void sync();
         midnightTimer = scheduleMidnightRefresh();
       }, nextMidnight.getTime() - now.getTime());
     };
@@ -46,6 +96,7 @@ export default function RootLayout() {
 
     return () => {
       subscription.remove();
+      widgetInteraction?.remove();
       clearTimeout(midnightTimer);
     };
   }, []);

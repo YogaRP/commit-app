@@ -103,7 +103,17 @@ export async function reconcileTogetherStreaks(
           config.config_id,
           dayOfWeek
         );
-        if (!evaluationDay) continue;
+        if (!evaluationDay) {
+          if (date === throughDate) {
+            await db.runAsync(
+              `DELETE FROM daily_group_records
+               WHERE group_id = ? AND evaluation_date = ?`,
+              config.group_id,
+              date
+            );
+          }
+          continue;
+        }
 
         const memberRows = await db.getAllAsync<{
           activity_id: string;
@@ -114,51 +124,82 @@ export async function reconcileTogetherStreaks(
         );
         if (memberRows.length < 2) continue;
 
-        let existing = await db.getFirstAsync<{ id: string }>(
-          `SELECT id FROM daily_group_records
+        const existing = await db.getFirstAsync<{ id: string; status: RecordStatus }>(
+          `SELECT id, status FROM daily_group_records
            WHERE group_id = ? AND evaluation_date = ?`,
           config.group_id,
           date
         );
-        if (!existing) {
-          const now = new Date().toISOString();
-          const recordId = `group-daily-${config.group_id}-${date}`;
-          let completedCount = 0;
-          const memberStatuses: Array<{
-            activityId: string;
-            recordId: string;
-            name: string;
-            status: RecordStatus;
-          }> = [];
-
-          for (const member of memberRows) {
-            const activityRecord = await db.getFirstAsync<{
-              id: string;
-              activity_name_snapshot: string;
-              status: RecordStatus;
-            }>(
-              `SELECT id, activity_name_snapshot, status
-               FROM daily_activity_records
-               WHERE activity_id = ? AND commitment_date = ?`,
-              member.activity_id,
-              date
+        if (existing && date !== throughDate) {
+          if (existing.status === "pending") {
+            await db.runAsync(
+              `UPDATE daily_group_records
+               SET status = 'missed', updated_at = ?
+               WHERE id = ?`,
+              new Date().toISOString(),
+              existing.id
             );
-            if (activityRecord) {
-              memberStatuses.push({
-                activityId: member.activity_id,
-                recordId: activityRecord.id,
-                name: activityRecord.activity_name_snapshot,
-                status: activityRecord.status,
-              });
-              if (activityRecord.status === "completed") completedCount += 1;
-            }
           }
+          continue;
+        }
+        const now = new Date().toISOString();
+        const recordId = existing?.id ?? `group-daily-${config.group_id}-${date}`;
+        let completedCount = 0;
+        const memberStatuses: Array<{
+          activityId: string;
+          recordId: string;
+          name: string;
+          status: RecordStatus;
+        }> = [];
 
-          const status: RecordStatus =
-            date < throughDate
-              ? (completedCount === memberRows.length ? "completed" : "missed")
-              : (completedCount === memberRows.length ? "completed" : "pending");
+        for (const member of memberRows) {
+          const activityRecord = await db.getFirstAsync<{
+            id: string;
+            activity_name_snapshot: string;
+            status: RecordStatus;
+          }>(
+            `SELECT id, activity_name_snapshot, status
+             FROM daily_activity_records
+             WHERE activity_id = ? AND commitment_date = ?`,
+            member.activity_id,
+            date
+          );
+          if (activityRecord) {
+            memberStatuses.push({
+              activityId: member.activity_id,
+              recordId: activityRecord.id,
+              name: activityRecord.activity_name_snapshot,
+              status: activityRecord.status,
+            });
+            if (activityRecord.status === "completed") completedCount += 1;
+          }
+        }
 
+        const status: RecordStatus =
+          completedCount === memberRows.length
+            ? "completed"
+            : date < throughDate
+              ? "missed"
+              : "pending";
+
+        if (existing) {
+          await db.runAsync(
+            `UPDATE daily_group_records
+             SET config_version_id = ?, status = ?, completed_member_count = ?,
+                 total_member_count = ?, updated_at = ?
+             WHERE id = ?`,
+            config.config_id,
+            status,
+            completedCount,
+            memberRows.length,
+            now,
+            recordId
+          );
+          await db.runAsync(
+            "DELETE FROM daily_group_record_items WHERE group_record_id = ?",
+            recordId
+          );
+        } else {
           await db.runAsync(
             `INSERT INTO daily_group_records
               (id, group_id, config_version_id, evaluation_date, status,
@@ -175,33 +216,30 @@ export async function reconcileTogetherStreaks(
             now,
             now
           );
-          existing = { id: recordId };
+        }
 
-          for (const member of memberStatuses) {
-            await db.runAsync(
-              `INSERT OR IGNORE INTO daily_group_record_items
-                (id, group_record_id, activity_id, daily_activity_record_id,
-                 activity_name_snapshot, status_snapshot)
-               VALUES (?, ?, ?, ?, ?, ?)`,
-              `${recordId}:${member.activityId}`,
-              recordId,
-              member.activityId,
-              member.recordId,
-              member.name,
-              member.status
-            );
-          }
+        for (const member of memberStatuses) {
+          await db.runAsync(
+            `INSERT INTO daily_group_record_items
+              (id, group_record_id, activity_id, daily_activity_record_id,
+               activity_name_snapshot, status_snapshot)
+             VALUES (?, ?, ?, ?, ?, ?)`,
+            `${recordId}:${member.activityId}`,
+            recordId,
+            member.activityId,
+            member.recordId,
+            member.name,
+            member.status
+          );
         }
       }
       cursor.setDate(cursor.getDate() + 1);
     }
 
-    const groupRows = await db.getAllAsync<{
-      id: string;
-      group_id: string;
-    }>(
-      `SELECT id, group_id FROM daily_group_records
-       WHERE evaluation_date <= ? ORDER BY evaluation_date`
+    const groupRows = await db.getAllAsync<{ group_id: string }>(
+      `SELECT DISTINCT group_id FROM daily_group_records
+       WHERE evaluation_date <= ?`,
+      throughDate
     );
     for (const row of groupRows) {
       const records = await db.getAllAsync<StreakEntry & { id: string }>(

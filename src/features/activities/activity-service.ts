@@ -6,6 +6,7 @@ import type {
   LifecycleStatus,
 } from "@/db/types";
 import { reconcileTogetherStreaks } from "@/features/streaks/streak-service";
+import { refreshWidgets } from "@/features/widgets/widget-service";
 import { isValidDateKey, toLocalDateKey, toUtcTimestamp } from "@/utils/dates";
 
 export type ActivityInput = {
@@ -177,6 +178,8 @@ export async function updateActivity(activityId: string, input: ActivityInput) {
       activityId
     );
   });
+  await reconcileTogetherStreaks();
+  await refreshWidgets();
 }
 
 export async function changeActivityStatus(
@@ -254,6 +257,8 @@ export async function changeActivityStatus(
       activityId
     );
   });
+  await reconcileTogetherStreaks();
+  await refreshWidgets();
 }
 
 export async function deleteActivity(activityId: string): Promise<void> {
@@ -416,6 +421,10 @@ export async function deleteActivity(activityId: string): Promise<void> {
       activityId,
     );
     await db.runAsync(
+      "DELETE FROM widget_slots WHERE target_type = 'activity' AND target_id = ?",
+      activityId,
+    );
+    await db.runAsync(
       "DELETE FROM activity_config_versions WHERE activity_id = ?",
       activityId,
     );
@@ -428,6 +437,14 @@ export async function deleteActivity(activityId: string): Promise<void> {
     const detail = error instanceof Error ? ` ${error.message}` : "";
     throw new Error(
       `Activity was deleted, but group streaks could not be recalculated.${detail}`,
+    );
+  }
+  try {
+    await refreshWidgets();
+  } catch (error) {
+    const detail = error instanceof Error ? ` ${error.message}` : "";
+    throw new Error(
+      `Activity was deleted, but widgets could not be refreshed.${detail}`,
     );
   }
 }

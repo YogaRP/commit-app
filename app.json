@@ -42,6 +42,126 @@
           "image": "./assets/images/splash-icon-commit.png",
           "imageWidth": 200
         }
+      ],
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "StreakSlot1",
+              "displayName": "Commit Streak 1",
+              "description": "Streak kegiatan atau grup pilihanmu",
+              "android": { "targetCellWidth": 2, "targetCellHeight": 2, "resizeMode": "horizontal" },
+              "ios": null
+            },
+            {
+              "name": "StreakSlot1Wide",
+              "displayName": "Commit Streak 1 Wide (4x2)",
+              "description": "Tampilan lebar dengan daftar anggota grup",
+              "android": { "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none" },
+              "ios": null
+            },
+            {
+              "name": "StreakSlot2",
+              "displayName": "Commit Streak 2",
+              "description": "Streak kegiatan atau grup pilihanmu",
+              "android": { "targetCellWidth": 2, "targetCellHeight": 2, "resizeMode": "horizontal" },
+              "ios": null
+            },
+            {
+              "name": "StreakSlot2Wide",
+              "displayName": "Commit Streak 2 Wide (4x2)",
+              "description": "Tampilan lebar dengan daftar anggota grup",
+              "android": { "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none" },
+              "ios": null
+            },
+            {
+              "name": "StreakSlot3",
+              "displayName": "Commit Streak 3",
+              "description": "Streak kegiatan atau grup pilihanmu",
+              "android": { "targetCellWidth": 2, "targetCellHeight": 2, "resizeMode": "horizontal" },
+              "ios": null
+            },
+            {
+              "name": "StreakSlot3Wide",
+              "displayName": "Commit Streak 3 Wide (4x2)",
+              "description": "Tampilan lebar dengan daftar anggota grup",
+              "android": { "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none" },
+              "ios": null
+            },
+            {
+              "name": "StreakSlot4",
+              "displayName": "Commit Streak 4",
+              "description": "Streak kegiatan atau grup pilihanmu",
+              "android": { "targetCellWidth": 2, "targetCellHeight": 2, "resizeMode": "horizontal" },
+              "ios": null
+            },
+            {
+              "name": "StreakSlot4Wide",
+              "displayName": "Commit Streak 4 Wide (4x2)",
+              "description": "Tampilan lebar dengan daftar anggota grup",
+              "android": { "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none" },
+              "ios": null
+            },
+            {
+              "name": "StreakSlot5",
+              "displayName": "Commit Streak 5",
+              "description": "Streak kegiatan atau grup pilihanmu",
+              "android": { "targetCellWidth": 2, "targetCellHeight": 2, "resizeMode": "horizontal" },
+              "ios": null
+            },
+            {
+              "name": "StreakSlot5Wide",
+              "displayName": "Commit Streak 5 Wide (4x2)",
+              "description": "Tampilan lebar dengan daftar anggota grup",
+              "android": { "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none" },
+              "ios": null
+            },
+            {
+              "name": "StreakSlot6",
+              "displayName": "Commit Streak 6",
+              "description": "Streak kegiatan atau grup pilihanmu",
+              "android": { "targetCellWidth": 2, "targetCellHeight": 2, "resizeMode": "horizontal" },
+              "ios": null
+            },
+            {
+              "name": "StreakSlot6Wide",
+              "displayName": "Commit Streak 6 Wide (4x2)",
+              "description": "Tampilan lebar dengan daftar anggota grup",
+              "android": { "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none" },
+              "ios": null
+            },
+            {
+              "name": "StreakSlot7",
+              "displayName": "Commit Streak 7",
+              "description": "Streak kegiatan atau grup pilihanmu",
+              "android": { "targetCellWidth": 2, "targetCellHeight": 2, "resizeMode": "horizontal" },
+              "ios": null
+            },
+            {
+              "name": "StreakSlot7Wide",
+              "displayName": "Commit Streak 7 Wide (4x2)",
+              "description": "Tampilan lebar dengan daftar anggota grup",
+              "android": { "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none" },
+              "ios": null
+            },
+            {
+              "name": "StreakSlot8",
+              "displayName": "Commit Streak 8",
+              "description": "Streak kegiatan atau grup pilihanmu",
+              "android": { "targetCellWidth": 2, "targetCellHeight": 2, "resizeMode": "horizontal" },
+              "ios": null
+            },
+            {
+              "name": "StreakSlot8Wide",
+              "displayName": "Commit Streak 8 Wide (4x2)",
+              "description": "Tampilan lebar dengan daftar anggota grup",
+              "android": { "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none" },
+              "ios": null
+            }
+          ]
+        }
       ]
     ],
     "experiments": {

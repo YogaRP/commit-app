@@ -1,6 +1,8 @@
 import { withTransaction } from "@/db/client";
 import type { GroupConfigVersion, LifecycleStatus, ScheduleMode } from "@/db/types";
 import { isValidDateKey, toLocalDateKey, toUtcTimestamp } from "@/utils/dates";
+import { refreshWidgets } from "@/features/widgets/widget-service";
+import { reconcileTogetherStreaks } from "@/features/streaks/streak-service";
 
 export type GroupInput = {
   name: string;
@@ -262,6 +264,8 @@ export async function updateGroup(groupId: string, input: GroupInput) {
       groupId
     );
   });
+  await reconcileTogetherStreaks();
+  await refreshWidgets();
 }
 
 export async function changeGroupStatus(
@@ -337,6 +341,8 @@ export async function changeGroupStatus(
       );
     }
   });
+  await reconcileTogetherStreaks();
+  await refreshWidgets();
 }
 
 export async function deleteGroup(groupId: string): Promise<void> {
@@ -353,9 +359,14 @@ export async function deleteGroup(groupId: string): Promise<void> {
       groupId,
     );
     await db.runAsync(
+      "DELETE FROM widget_slots WHERE target_type = 'group' AND target_id = ?",
+      groupId,
+    );
+    await db.runAsync(
       "DELETE FROM group_config_versions WHERE group_id = ?",
       groupId,
     );
     await db.runAsync("DELETE FROM together_groups WHERE id = ?", groupId);
   });
+  await refreshWidgets();
 }
