@@ -4,7 +4,6 @@ import { DarkTheme, router, Stack, ThemeProvider } from "expo-router";
 import { AppState, Platform, View } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
-import { addUserInteractionListener } from "expo-widgets";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { Colors } from "@/constants/theme";
@@ -17,7 +16,9 @@ import {
   getWidgetSlotTarget,
   MAX_WIDGET_SLOTS,
   refreshWidgets,
+  syncPlacedSlots,
 } from "@/features/widgets/widget-service";
+import { addWidgetInteractionListener } from "@/features/widgets/widget-bridge";
 
 SplashScreen.preventAutoHideAsync();
 setReminderNotificationHandler();
@@ -34,9 +35,11 @@ export default function RootLayout() {
       });
     };
     const syncWidgets = async () => {
-      await refreshWidgets().catch((error) => {
-        console.error("Could not refresh home screen widgets.", error);
-      });
+      await Promise.all([refreshWidgets(), Promise.resolve(syncPlacedSlots())]).catch(
+        (error) => {
+          console.error("Could not refresh home screen widgets.", error);
+        },
+      );
     };
     const sync = async () => {
       await syncReminders();
@@ -49,7 +52,7 @@ export default function RootLayout() {
     });
     const widgetInteraction =
       Platform.OS === "android"
-        ? addUserInteractionListener((event) => {
+        ? addWidgetInteractionListener((event) => {
             const slotMatch = /^StreakSlot(\d+)(?:Wide)?$/.exec(event.source);
             const slotIndex = Number(slotMatch?.[1]);
             if (

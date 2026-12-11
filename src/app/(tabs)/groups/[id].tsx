@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import {
   Archive,
@@ -17,10 +17,12 @@ import {
 } from "lucide-react-native";
 import {
   Alert,
+  AppState,
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
+  ToastAndroid,
   TextInput,
   View,
 } from "react-native";
@@ -30,8 +32,12 @@ import { ThemedText } from "@/components/themed-text";
 import { listActivities } from "@/features/activities/activity-service";
 import {
   addWidgetTarget,
+  isPinSupported,
   listWidgetSlots,
+  requestPin,
   removeWidgetTarget,
+  syncPlacedSlots,
+  WidgetSlotsFullError,
 } from "@/features/widgets/widget-service";
 import {
   changeGroupStatus,
@@ -87,12 +93,21 @@ export default function EditGroupScreen() {
     "active",
   );
   const [widgetAdded, setWidgetAdded] = useState(false);
+  const [widgetSlotIndex, setWidgetSlotIndex] = useState<number | null>(null);
+  const [placedWidgetSlots, setPlacedWidgetSlots] = useState<Set<number>>(
+    new Set(),
+  );
   const [error, setError] = useState("");
 
   useFocusEffect(
     useCallback(() => {
-      Promise.all([listActivities(), listGroupRows(), listWidgetSlots()])
-        .then(([activityRows, groupRows, widgetSlots]) => {
+      Promise.all([
+        listActivities(),
+        listGroupRows(),
+        listWidgetSlots(),
+        Promise.resolve(syncPlacedSlots()),
+      ])
+        .then(([activityRows, groupRows, widgetSlots, placedSlots]) => {
           setActivities(
             activityRows.filter((item) => item.config?.status === "active"),
           );
@@ -106,12 +121,13 @@ export default function EditGroupScreen() {
           setScheduleMode(group.config.schedule_mode);
           setCustomDays(group.days);
           setStatus(group.config.status);
-          setWidgetAdded(
-            widgetSlots.some(
-              (slot) =>
-                slot.target_type === "group" && slot.target_id === group.id,
-            ),
+          const assignment = widgetSlots.find(
+            (slot) =>
+              slot.target_type === "group" && slot.target_id === group.id,
           );
+          setWidgetAdded(assignment !== undefined);
+          setWidgetSlotIndex(assignment?.slot_index ?? null);
+          setPlacedWidgetSlots(new Set(placedSlots));
           setError("");
         })
         .catch((caught) =>
@@ -124,6 +140,29 @@ export default function EditGroupScreen() {
     }, [id]),
   );
 
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (appState) => {
+      if (appState !== "active") return;
+      Promise.all([listWidgetSlots(), Promise.resolve(syncPlacedSlots())])
+        .then(([widgetSlots, placedSlots]) => {
+          const assignment = widgetSlots.find(
+            (slot) => slot.target_type === "group" && slot.target_id === id,
+          );
+          setWidgetAdded(assignment !== undefined);
+          setWidgetSlotIndex(assignment?.slot_index ?? null);
+          setPlacedWidgetSlots(new Set(placedSlots));
+        })
+        .catch((caught) =>
+          setError(
+            caught instanceof Error
+              ? caught.message
+              : "Could not refresh widget status.",
+          ),
+        );
+    });
+    return () => subscription.remove();
+  }, [id]);
+
   const sharedDays = useMemo(
     () => getSharedDays(memberIds, activities),
     [activities, memberIds],
@@ -132,6 +171,8 @@ export default function EditGroupScreen() {
     scheduleMode === "automatic"
       ? sharedDays
       : customDays.filter((day) => sharedDays.includes(day));
+  const widgetPlaced =
+    widgetSlotIndex !== null && placedWidgetSlots.has(widgetSlotIndex);
 
   const toggleMember = (activityId: string) => {
     const nextMemberIds = memberIds.includes(activityId)
@@ -174,23 +215,51 @@ export default function EditGroupScreen() {
     if (!id) return;
     setError("");
     try {
-      if (widgetAdded) {
+      const placed =
+        widgetSlotIndex !== null && placedWidgetSlots.has(widgetSlotIndex);
+      if (widgetAdded && placed) {
         await removeWidgetTarget("group", id);
         setWidgetAdded(false);
+        setWidgetSlotIndex(null);
       } else {
-        const slot = await addWidgetTarget("group", id);
+        const assignment = await addWidgetTarget("group", id);
         setWidgetAdded(true);
-        Alert.alert(
-          "Widget ready",
-          `Commit Streak ${slot} is assigned. Long-press your home screen, choose Widgets → Commit, then add Commit Streak ${slot} (2x2) or Commit Streak ${slot} Wide (4x2).`,
-        );
+        setWidgetSlotIndex(assignment.slotIndex);
+        if (assignment.isNewAssignment && assignment.slotWasPlaced) {
+          ToastAndroid.show(
+            `Empty home screen widget filled with ${name || "this group"}.`,
+            ToastAndroid.SHORT,
+          );
+        } else if (
+          !isPinSupported() ||
+          !(await requestPin(assignment.slotIndex))
+        ) {
+          Alert.alert(
+            "Add widget manually",
+            `Commit Streak ${assignment.slotIndex} is assigned to ${name || "this group"}. Long-press your home screen, choose Widgets → Commit, then add Commit Streak ${assignment.slotIndex} (2x2) or Commit Streak ${assignment.slotIndex} Wide (4x2).`,
+          );
+        }
       }
     } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? caught.message
-          : "Could not update this widget.",
-      );
+      if (caught instanceof WidgetSlotsFullError) {
+        Alert.alert(
+          "Widget slots full",
+          "Remove an item from a widget slot before adding another.",
+          [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: "Manage widgets",
+              onPress: () => router.push("/settings"),
+            },
+          ],
+        );
+      } else {
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : "Could not update this widget.",
+        );
+      }
     }
   };
 
@@ -425,7 +494,7 @@ export default function EditGroupScreen() {
               ) : (
                 <View className="gap-2">
                   <ThemedText type="small" themeColor="textSecondary">
-                    Choose from the selected activities' shared days
+                    Choose from the selected activities&apos; shared days
                   </ThemedText>
                   <View className="flex-row gap-2">
                     {sharedDays.length > 0 ? (
@@ -521,7 +590,8 @@ export default function EditGroupScreen() {
 
           <View className="gap-2 rounded-[24px] border border-[#2D3035] bg-[#191A1C] p-4">
             <ThemedText type="smallBold">Group status</ThemedText>
-            {widgetAdded || status === "active" ? (
+            {Platform.OS === "android" &&
+            (widgetAdded || status === "active") ? (
               <Pressable
                 accessibilityRole="button"
                 className="min-h-12 flex-row items-center gap-3 rounded-2xl bg-[#111214] px-4"
@@ -529,10 +599,14 @@ export default function EditGroupScreen() {
               >
                 <Flame
                   size={18}
-                  color={widgetAdded ? "#F9A649" : "#AAB1BF"}
+                  color={widgetPlaced ? "#F9A649" : "#FFB36B"}
                 />
                 <ThemedText type="smallBold">
-                  {widgetAdded ? "Remove from widget" : "Add to widget"}
+                  {widgetPlaced
+                    ? "Remove from widget"
+                    : widgetAdded
+                      ? "Waiting to be added · Try again"
+                      : "Add to widget"}
                 </ThemedText>
               </Pressable>
             ) : null}
