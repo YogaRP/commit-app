@@ -7,14 +7,30 @@ import type {
 } from "@/db/types";
 import { toLocalDateKey, toUtcTimestamp } from "@/utils/dates";
 import {
-  streakWidgets,
-  wideStreakWidgets,
-  type WidgetStreakProps,
-} from "./streak-widget";
+  getPlacedSlots,
+  isPinSupported as isPinRequestSupported,
+  isWidgetRuntimeAvailable,
+  requestPin as requestWidgetPin,
+  updateWidgetSnapshot,
+} from "./widget-bridge";
+import type { WidgetStreakProps } from "./streak-widget";
 
 export const MAX_WIDGET_SLOTS = 8;
 
 export type WidgetTargetType = "activity" | "group";
+
+export class WidgetSlotsFullError extends Error {
+  constructor() {
+    super("All 8 widget slots are in use.");
+    this.name = "WidgetSlotsFullError";
+  }
+}
+
+export type WidgetAssignmentResult = {
+  slotIndex: number;
+  isNewAssignment: boolean;
+  slotWasPlaced: boolean;
+};
 
 export type WidgetSlotSummary = WidgetSlot & {
   target_name: string;
@@ -235,13 +251,13 @@ function emptyProps(slot: number): WidgetStreakProps {
 }
 
 export async function refreshWidgets(): Promise<void> {
-  if (Platform.OS !== "android") return;
+  if (Platform.OS !== "android" || !isWidgetRuntimeAvailable()) return;
 
   const { getDatabase } = await import("@/db/client");
   const db = await getDatabase();
   const [slots, date] = await Promise.all([
     db.getAllAsync<WidgetSlot>(
-      "SELECT slot_index, target_type, target_id, created_at FROM widget_slots",
+      "SELECT slot_index, target_type, target_id, assigned_at FROM widget_slots",
     ),
     Promise.resolve(toLocalDateKey()),
   ]);
@@ -249,57 +265,61 @@ export async function refreshWidgets(): Promise<void> {
 
   for (let index = 1; index <= MAX_WIDGET_SLOTS; index += 1) {
     const props = await getSlotProps(slotByIndex.get(index), date);
-    const widget = streakWidgets[index - 1];
-    const wideWidget = wideStreakWidgets[index - 1];
-    if (!widget || !wideWidget) {
-      throw new Error(`Widget slot ${index} is not registered.`);
-    }
     const snapshot = props ?? emptyProps(index);
-    widget.updateSnapshot({ ...snapshot, wide: false });
-    wideWidget.updateSnapshot({ ...snapshot, wide: true });
+    updateWidgetSnapshot(index, { ...snapshot, wide: false }, false);
+    updateWidgetSnapshot(index, { ...snapshot, wide: true }, true);
   }
 }
 
 export async function addWidgetTarget(
   targetType: WidgetTargetType,
   targetId: string,
-): Promise<number> {
-  const slotIndex = await withTransaction(async (db) => {
+): Promise<WidgetAssignmentResult> {
+  const placedSlots = new Set(getPlacedSlots());
+  const assignment = await withTransaction(async (db) => {
     const existing = await db.getFirstAsync<{ slot_index: number }>(
       `SELECT slot_index FROM widget_slots
        WHERE target_type = ? AND target_id = ?`,
       targetType,
       targetId,
     );
-    if (existing) return existing.slot_index;
+    if (existing) {
+      return {
+        slotIndex: existing.slot_index,
+        isNewAssignment: false,
+        slotWasPlaced: placedSlots.has(existing.slot_index),
+      };
+    }
 
     const occupied = await db.getAllAsync<{ slot_index: number }>(
       "SELECT slot_index FROM widget_slots ORDER BY slot_index",
     );
     const occupiedSet = new Set(occupied.map((slot) => slot.slot_index));
-    let availableSlot: number | undefined;
-    for (let index = 1; index <= MAX_WIDGET_SLOTS; index += 1) {
-      if (!occupiedSet.has(index)) {
-        availableSlot = index;
-        break;
-      }
-    }
+    const availableSlots = Array.from(
+      { length: MAX_WIDGET_SLOTS },
+      (_, index) => index + 1,
+    ).filter((index) => !occupiedSet.has(index));
+    const availableSlot =
+      availableSlots.find((index) => !placedSlots.has(index)) ??
+      availableSlots.find((index) => placedSlots.has(index));
     if (availableSlot === undefined) {
-      throw new Error(
-        "All 8 widget slots are in use. Remove another item from Widgets in Settings first.",
-      );
+      throw new WidgetSlotsFullError();
     }
 
     await db.runAsync(
       `INSERT INTO widget_slots
-       (slot_index, target_type, target_id, created_at)
+       (slot_index, target_type, target_id, assigned_at)
        VALUES (?, ?, ?, ?)`,
       availableSlot,
       targetType,
       targetId,
       toUtcTimestamp(),
     );
-    return availableSlot;
+    return {
+      slotIndex: availableSlot,
+      isNewAssignment: true,
+      slotWasPlaced: placedSlots.has(availableSlot),
+    };
   });
 
   try {
@@ -307,10 +327,10 @@ export async function addWidgetTarget(
   } catch (error) {
     const detail = error instanceof Error ? ` ${error.message}` : "";
     throw new Error(
-      `Item was assigned to widget slot ${slotIndex}, but the widget could not be refreshed.${detail}`,
+      `Item was assigned to widget slot ${assignment.slotIndex}, but the widget could not be refreshed.${detail}`,
     );
   }
-  return slotIndex;
+  return assignment;
 }
 
 export async function removeWidgetTarget(
@@ -338,7 +358,7 @@ export async function listWidgetSlots(): Promise<WidgetSlotSummary[]> {
   const { getDatabase } = await import("@/db/client");
   const db = await getDatabase();
   const slots = await db.getAllAsync<WidgetSlot>(
-    "SELECT slot_index, target_type, target_id, created_at FROM widget_slots ORDER BY slot_index",
+    "SELECT slot_index, target_type, target_id, assigned_at FROM widget_slots ORDER BY slot_index",
   );
   const date = toLocalDateKey();
   const summaries: WidgetSlotSummary[] = [];
@@ -396,8 +416,24 @@ export async function getWidgetSlotTarget(slotIndex: number) {
   const { getDatabase } = await import("@/db/client");
   const db = await getDatabase();
   return db.getFirstAsync<WidgetSlot>(
-    `SELECT slot_index, target_type, target_id, created_at
+    `SELECT slot_index, target_type, target_id, assigned_at
      FROM widget_slots WHERE slot_index = ?`,
     slotIndex,
+  );
+}
+
+export function isPinSupported() {
+  return Platform.OS === "android" && isPinRequestSupported();
+}
+
+export function requestPin(slotIndex: number) {
+  if (Platform.OS !== "android") return Promise.resolve(false);
+  return requestWidgetPin(slotIndex);
+}
+
+export function syncPlacedSlots(): number[] {
+  if (Platform.OS !== "android") return [];
+  return getPlacedSlots().filter(
+    (slot) => Number.isInteger(slot) && slot >= 1 && slot <= MAX_WIDGET_SLOTS,
   );
 }

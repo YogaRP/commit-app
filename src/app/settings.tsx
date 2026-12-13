@@ -11,6 +11,7 @@ import {
 } from "lucide-react-native";
 import {
   Alert,
+  AppState,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -37,6 +38,7 @@ import { toUtcTimestamp } from "@/utils/dates";
 import {
   listWidgetSlots,
   removeWidgetTarget,
+  syncPlacedSlots,
   type WidgetSlotSummary,
 } from "@/features/widgets/widget-service";
 
@@ -59,20 +61,39 @@ export default function SettingsScreen() {
   const [interval, setInterval] = useState("60");
   const [messages, setMessages] = useState<MessageDraft[]>([]);
   const [widgetSlots, setWidgetSlots] = useState<WidgetSlotSummary[]>([]);
+  const [placedWidgetSlots, setPlacedWidgetSlots] = useState<Set<number>>(
+    new Set(),
+  );
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [permissionGranted, setPermissionGranted] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [requestingPermission, setRequestingPermission] = useState(false);
 
+  const refreshWidgetStatus = useCallback(async () => {
+    try {
+      const [slots, placedSlots] = await Promise.all([
+        listWidgetSlots(),
+        Promise.resolve(syncPlacedSlots()),
+      ]);
+      setWidgetSlots(slots);
+      setPlacedWidgetSlots(new Set(placedSlots));
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Could not load widget assignments.",
+      );
+    }
+  }, []);
+
   useEffect(() => {
     Promise.all([
       settingsRepository.get(),
       notificationMessageRepository.list(),
       getReminderPermissionGranted(),
-      listWidgetSlots(),
     ])
-      .then(([settings, savedMessages, granted, savedWidgetSlots]) => {
+      .then(([settings, savedMessages, granted]) => {
         if (settings) {
           setEnabled(settings.reminder_enabled === 1);
           setStartTime(settings.reminder_start_time);
@@ -81,7 +102,6 @@ export default function SettingsScreen() {
         }
         setMessages(savedMessages.map(({ id, message }) => ({ id, message })));
         setPermissionGranted(granted);
-        setWidgetSlots(savedWidgetSlots);
       })
       .catch((caught) => {
         setError(
@@ -94,17 +114,16 @@ export default function SettingsScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      listWidgetSlots()
-        .then(setWidgetSlots)
-        .catch((caught) => {
-          setError(
-            caught instanceof Error
-              ? caught.message
-              : "Could not load widget assignments.",
-          );
-        });
-    }, []),
+      void refreshWidgetStatus();
+    }, [refreshWidgetStatus]),
   );
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refreshWidgetStatus();
+    });
+    return () => subscription.remove();
+  }, [refreshWidgetStatus]);
 
   const updateMessage = (id: string, message: string) => {
     setMessages((current) =>
@@ -223,8 +242,8 @@ export default function SettingsScreen() {
                 Widgets · {widgetSlots.length}/8
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
-                Add an activity or group from its list. Then add its slot from
-                your Android home screen. Groups also have a Wide (4x2) layout.
+                Add an activity or group from its menu. Android will offer to
+                pin the widget directly. Groups also have a Wide (4x2) layout.
               </ThemedText>
             </View>
           </View>
@@ -244,6 +263,9 @@ export default function SettingsScreen() {
                   </ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
                     {slot.target_type === "group" ? "Group" : "Activity"}
+                    {placedWidgetSlots.has(slot.slot_index)
+                      ? " · On home screen"
+                      : " · Waiting to be added"}
                     {slot.availability !== "active"
                       ? ` · ${slot.availability === "archived" ? "Archived" : slot.availability === "inactive" ? "Inactive" : "Needs update"}`
                       : ""}
@@ -255,7 +277,7 @@ export default function SettingsScreen() {
                   className="h-10 w-10 items-center justify-center rounded-full bg-[#2A1B1D]"
                   onPress={() => {
                     void removeWidgetTarget(slot.target_type, slot.target_id)
-                      .then(() => listWidgetSlots().then(setWidgetSlots))
+                      .then(refreshWidgetStatus)
                       .catch((caught) => {
                         setError(
                           caught instanceof Error

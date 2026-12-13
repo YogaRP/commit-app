@@ -3,9 +3,10 @@ import * as SQLite from "expo-sqlite";
 import { migration001 } from "./migrations/001_initial_schema";
 import { migration002 } from "./migrations/002_notification_messages";
 import { migration003 } from "./migrations/003_widget_slots";
+import { migration004 } from "./migrations/004_widget_slot_assigned_at";
 
 const DATABASE_NAME = "commit.db";
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 4;
 
 let databasePromise: Promise<SQLite.SQLiteDatabase> | null = null;
 // Expo's non-exclusive transactions share a connection, so serialize callers.
@@ -45,6 +46,13 @@ async function openDatabase(): Promise<SQLite.SQLiteDatabase> {
     await db.withTransactionAsync(async () => {
       await db.execAsync(migration003);
       await db.execAsync("PRAGMA user_version = 3;");
+    });
+  }
+
+  if (currentVersion < DATABASE_VERSION) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(migration004);
+      await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION};`);
     });
   }
 

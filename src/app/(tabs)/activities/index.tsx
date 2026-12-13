@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import {
   Activity as ActivityIcon,
@@ -16,7 +16,16 @@ import {
   Search,
   Trash,
 } from "lucide-react-native";
-import { Alert, Pressable, ScrollView, TextInput, View } from "react-native";
+import {
+  Alert,
+  AppState,
+  Platform,
+  Pressable,
+  ScrollView,
+  TextInput,
+  ToastAndroid,
+  View,
+} from "react-native";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { Screen } from "@/components/ui/screen";
@@ -31,8 +40,12 @@ import {
 import { reconcileReminderSchedule } from "@/features/reminders/reminder-service";
 import {
   addWidgetTarget,
+  isPinSupported,
   listWidgetSlots,
+  requestPin,
   removeWidgetTarget,
+  syncPlacedSlots,
+  WidgetSlotsFullError,
 } from "@/features/widgets/widget-service";
 
 type ActivityRow = Activity & {
@@ -70,6 +83,12 @@ export default function ActivitiesScreen() {
   const [widgetActivityIds, setWidgetActivityIds] = useState<Set<string>>(
     new Set(),
   );
+  const [widgetSlotByActivity, setWidgetSlotByActivity] = useState<
+    Map<string, number>
+  >(new Map());
+  const [placedWidgetSlots, setPlacedWidgetSlots] = useState<Set<number>>(
+    new Set(),
+  );
   const [error, setError] = useState("");
 
   const closeActivityMenu = () => {
@@ -79,10 +98,11 @@ export default function ActivitiesScreen() {
 
   const refresh = useCallback(async () => {
     try {
-      const [rows, db, widgetSlots] = await Promise.all([
+      const [rows, db, widgetSlots, placedSlots] = await Promise.all([
         listActivities(),
         getDatabase(),
         listWidgetSlots(),
+        Promise.resolve(syncPlacedSlots()),
       ]);
       const streakRows = await db.getAllAsync<{
         activity_id: string;
@@ -114,6 +134,14 @@ export default function ActivitiesScreen() {
             .map((slot) => slot.target_id),
         ),
       );
+      setWidgetSlotByActivity(
+        new Map(
+          widgetSlots
+            .filter((slot) => slot.target_type === "activity")
+            .map((slot) => [slot.target_id, slot.slot_index]),
+        ),
+      );
+      setPlacedWidgetSlots(new Set(placedSlots));
       setError("");
     } catch (caught) {
       setError(
@@ -127,6 +155,13 @@ export default function ActivitiesScreen() {
       void refresh();
     }, [refresh]),
   );
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refresh();
+    });
+    return () => subscription.remove();
+  }, [refresh]);
 
   const activeCount = activities.filter(
     (item) => item.config?.status === "active",
@@ -177,23 +212,49 @@ export default function ActivitiesScreen() {
     const alreadyAdded = widgetActivityIds.has(item.id);
     setError("");
     try {
-      if (alreadyAdded) {
+      const assignedSlot = widgetSlotByActivity.get(item.id);
+      if (alreadyAdded && assignedSlot && placedWidgetSlots.has(assignedSlot)) {
         await removeWidgetTarget("activity", item.id);
       } else {
-        const slot = await addWidgetTarget("activity", item.id);
-        Alert.alert(
-          "Widget ready",
-          `Commit Streak ${slot} is assigned. Long-press your home screen, choose Widgets → Commit, then add Commit Streak ${slot}.`,
-        );
+        const assignment = await addWidgetTarget("activity", item.id);
+        closeActivityMenu();
+        if (assignment.isNewAssignment && assignment.slotWasPlaced) {
+          ToastAndroid.show(
+            `Empty home screen widget filled with ${item.config?.name ?? "this activity"}.`,
+            ToastAndroid.SHORT,
+          );
+        } else if (
+          !isPinSupported() ||
+          !(await requestPin(assignment.slotIndex))
+        ) {
+          Alert.alert(
+            "Add widget manually",
+            `Commit Streak ${assignment.slotIndex} is assigned to ${item.config?.name ?? "this activity"}. Long-press your home screen, choose Widgets → Commit, then add Commit Streak ${assignment.slotIndex}.`,
+          );
+        }
       }
       closeActivityMenu();
       await refresh();
     } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? caught.message
-          : "Could not update this widget.",
-      );
+      if (caught instanceof WidgetSlotsFullError) {
+        Alert.alert(
+          "Widget slots full",
+          "Remove an item from a widget slot before adding another.",
+          [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: "Manage widgets",
+              onPress: () => router.push("/settings"),
+            },
+          ],
+        );
+      } else {
+        setError(
+          caught instanceof Error
+            ? caught.message
+            : "Could not update this widget.",
+        );
+      }
     }
   };
 
@@ -498,8 +559,9 @@ export default function ActivitiesScreen() {
                       <List size={18} color="#D8DCE5" />
                       <ThemedText type="small">Edit</ThemedText>
                     </Pressable>
-                    {widgetActivityIds.has(item.id) ||
-                    item.config?.status === "active" ? (
+                    {Platform.OS === "android" &&
+                    (widgetActivityIds.has(item.id) ||
+                      item.config?.status === "active") ? (
                       <Pressable
                         accessibilityRole="button"
                         className="flex-row items-center gap-3 rounded-xl px-3 py-2.5"
@@ -509,13 +571,21 @@ export default function ActivitiesScreen() {
                           size={18}
                           color={
                             widgetActivityIds.has(item.id)
-                              ? "#F9A649"
+                              ? placedWidgetSlots.has(
+                                  widgetSlotByActivity.get(item.id) ?? -1,
+                                )
+                                ? "#F9A649"
+                                : "#FFB36B"
                               : "#D8DCE5"
                           }
                         />
                         <ThemedText type="small">
                           {widgetActivityIds.has(item.id)
-                            ? "Remove from widget"
+                            ? placedWidgetSlots.has(
+                                widgetSlotByActivity.get(item.id) ?? -1,
+                              )
+                              ? "Remove from widget"
+                              : "Waiting to be added · Try again"
                             : "Add to widget"}
                         </ThemedText>
                       </Pressable>
