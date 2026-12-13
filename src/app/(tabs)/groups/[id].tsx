@@ -34,9 +34,8 @@ import {
   addWidgetTarget,
   isPinSupported,
   listWidgetSlots,
+  reconcileWidgetPlacements,
   requestPin,
-  removeWidgetTarget,
-  syncPlacedSlots,
   WidgetSlotsFullError,
 } from "@/features/widgets/widget-service";
 import {
@@ -101,13 +100,16 @@ export default function EditGroupScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      Promise.all([
-        listActivities(),
-        listGroupRows(),
-        listWidgetSlots(),
-        Promise.resolve(syncPlacedSlots()),
-      ])
-        .then(([activityRows, groupRows, widgetSlots, placedSlots]) => {
+      reconcileWidgetPlacements()
+        .then(async (placedSlots) => {
+          const [activityRows, groupRows, widgetSlots] = await Promise.all([
+            listActivities(),
+            listGroupRows(),
+            listWidgetSlots(),
+          ]);
+          return { activityRows, groupRows, widgetSlots, placedSlots };
+        })
+        .then(({ activityRows, groupRows, widgetSlots, placedSlots }) => {
           setActivities(
             activityRows.filter((item) => item.config?.status === "active"),
           );
@@ -143,8 +145,12 @@ export default function EditGroupScreen() {
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (appState) => {
       if (appState !== "active") return;
-      Promise.all([listWidgetSlots(), Promise.resolve(syncPlacedSlots())])
-        .then(([widgetSlots, placedSlots]) => {
+      reconcileWidgetPlacements()
+        .then(async (placedSlots) => ({
+          widgetSlots: await listWidgetSlots(),
+          placedSlots,
+        }))
+        .then(({ widgetSlots, placedSlots }) => {
           const assignment = widgetSlots.find(
             (slot) => slot.target_type === "group" && slot.target_id === id,
           );
@@ -213,32 +219,25 @@ export default function EditGroupScreen() {
 
   const toggleWidget = async () => {
     if (!id) return;
+    if (widgetPlaced) return;
     setError("");
     try {
-      const placed =
-        widgetSlotIndex !== null && placedWidgetSlots.has(widgetSlotIndex);
-      if (widgetAdded && placed) {
-        await removeWidgetTarget("group", id);
-        setWidgetAdded(false);
-        setWidgetSlotIndex(null);
-      } else {
-        const assignment = await addWidgetTarget("group", id);
-        setWidgetAdded(true);
-        setWidgetSlotIndex(assignment.slotIndex);
-        if (assignment.isNewAssignment && assignment.slotWasPlaced) {
-          ToastAndroid.show(
-            `Empty home screen widget filled with ${name || "this group"}.`,
-            ToastAndroid.SHORT,
-          );
-        } else if (
-          !isPinSupported() ||
-          !(await requestPin(assignment.slotIndex))
-        ) {
-          Alert.alert(
-            "Add widget manually",
-            `Commit Streak ${assignment.slotIndex} is assigned to ${name || "this group"}. Long-press your home screen, choose Widgets → Commit, then add Commit Streak ${assignment.slotIndex} (2x2) or Commit Streak ${assignment.slotIndex} Wide (4x2).`,
-          );
-        }
+      const assignment = await addWidgetTarget("group", id);
+      setWidgetAdded(true);
+      setWidgetSlotIndex(assignment.slotIndex);
+      if (assignment.isNewAssignment && assignment.slotWasPlaced) {
+        ToastAndroid.show(
+          `Empty home screen widget filled with ${name || "this group"}.`,
+          ToastAndroid.SHORT,
+        );
+      } else if (
+        !isPinSupported() ||
+        !(await requestPin(assignment.slotIndex))
+      ) {
+        Alert.alert(
+          "Add widget manually",
+          `Commit Streak ${assignment.slotIndex} is assigned to ${name || "this group"}. Long-press your home screen, choose Widgets → Commit, then add Commit Streak ${assignment.slotIndex} (2x2) or Commit Streak ${assignment.slotIndex} Wide (4x2).`,
+        );
       }
     } catch (caught) {
       if (caught instanceof WidgetSlotsFullError) {
@@ -592,23 +591,27 @@ export default function EditGroupScreen() {
             <ThemedText type="smallBold">Group status</ThemedText>
             {Platform.OS === "android" &&
             (widgetAdded || status === "active") ? (
-              <Pressable
-                accessibilityRole="button"
-                className="min-h-12 flex-row items-center gap-3 rounded-2xl bg-[#111214] px-4"
-                onPress={() => void toggleWidget()}
-              >
-                <Flame
-                  size={18}
-                  color={widgetPlaced ? "#F9A649" : "#FFB36B"}
-                />
-                <ThemedText type="smallBold">
-                  {widgetPlaced
-                    ? "Remove from widget"
-                    : widgetAdded
+              widgetPlaced ? (
+                <View className="min-h-12 flex-row items-center gap-3 rounded-2xl bg-[#111214] px-4">
+                  <Check size={18} color="#68E39B" />
+                  <ThemedText type="smallBold">
+                    Already on home screen
+                  </ThemedText>
+                </View>
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  className="min-h-12 flex-row items-center gap-3 rounded-2xl bg-[#111214] px-4"
+                  onPress={() => void toggleWidget()}
+                >
+                  <Flame size={18} color={widgetAdded ? "#FFB36B" : "#F9A649"} />
+                  <ThemedText type="smallBold">
+                    {widgetAdded
                       ? "Waiting to be added · Try again"
                       : "Add to widget"}
-                </ThemedText>
-              </Pressable>
+                  </ThemedText>
+                </Pressable>
+              )
             ) : null}
             {status !== "archived" ? (
               <Pressable

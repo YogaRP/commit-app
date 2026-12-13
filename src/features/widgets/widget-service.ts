@@ -275,7 +275,7 @@ export async function addWidgetTarget(
   targetType: WidgetTargetType,
   targetId: string,
 ): Promise<WidgetAssignmentResult> {
-  const placedSlots = new Set(getPlacedSlots());
+  const placedSlots = new Set(syncPlacedSlots());
   const assignment = await withTransaction(async (db) => {
     const existing = await db.getFirstAsync<{ slot_index: number }>(
       `SELECT slot_index FROM widget_slots
@@ -284,10 +284,17 @@ export async function addWidgetTarget(
       targetId,
     );
     if (existing) {
+      const slotWasPlaced = placedSlots.has(existing.slot_index);
+      if (slotWasPlaced) {
+        await db.runAsync(
+          "UPDATE widget_slots SET was_placed = 1 WHERE slot_index = ?",
+          existing.slot_index,
+        );
+      }
       return {
         slotIndex: existing.slot_index,
         isNewAssignment: false,
-        slotWasPlaced: placedSlots.has(existing.slot_index),
+        slotWasPlaced,
       };
     }
 
@@ -308,12 +315,13 @@ export async function addWidgetTarget(
 
     await db.runAsync(
       `INSERT INTO widget_slots
-       (slot_index, target_type, target_id, assigned_at)
-       VALUES (?, ?, ?, ?)`,
+       (slot_index, target_type, target_id, assigned_at, was_placed)
+       VALUES (?, ?, ?, ?, ?)`,
       availableSlot,
       targetType,
       targetId,
       toUtcTimestamp(),
+      placedSlots.has(availableSlot) ? 1 : 0,
     );
     return {
       slotIndex: availableSlot,
@@ -433,7 +441,51 @@ export function requestPin(slotIndex: number) {
 
 export function syncPlacedSlots(): number[] {
   if (Platform.OS !== "android") return [];
-  return getPlacedSlots().filter(
+  return (getPlacedSlots() ?? []).filter(
     (slot) => Number.isInteger(slot) && slot >= 1 && slot <= MAX_WIDGET_SLOTS,
   );
+}
+
+export async function reconcileWidgetPlacements(): Promise<number[]> {
+  if (Platform.OS !== "android") return [];
+
+  const currentPlacedSlots = getPlacedSlots();
+  if (currentPlacedSlots === null) return [];
+
+  const placedSlots = currentPlacedSlots.filter(
+    (slot) => Number.isInteger(slot) && slot >= 1 && slot <= MAX_WIDGET_SLOTS,
+  );
+  const placedSlotSet = new Set(placedSlots);
+  const removedAssignments = await withTransaction(async (db) => {
+    const assignments = await db.getAllAsync<{
+      slot_index: number;
+      was_placed: number;
+    }>("SELECT slot_index, was_placed FROM widget_slots");
+    const removed: number[] = [];
+
+    for (const assignment of assignments) {
+      if (placedSlotSet.has(assignment.slot_index)) {
+        if (assignment.was_placed !== 1) {
+          await db.runAsync(
+            "UPDATE widget_slots SET was_placed = 1 WHERE slot_index = ?",
+            assignment.slot_index,
+          );
+        }
+      } else if (assignment.was_placed === 1) {
+        await db.runAsync(
+          "DELETE FROM widget_slots WHERE slot_index = ?",
+          assignment.slot_index,
+        );
+        removed.push(assignment.slot_index);
+      }
+    }
+
+    return removed;
+  });
+
+  if (removedAssignments.length > 0) {
+    await refreshWidgets();
+  }
+
+  return placedSlots;
 }

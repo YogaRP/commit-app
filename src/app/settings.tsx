@@ -37,8 +37,8 @@ import {
 import { toUtcTimestamp } from "@/utils/dates";
 import {
   listWidgetSlots,
+  reconcileWidgetPlacements,
   removeWidgetTarget,
-  syncPlacedSlots,
   type WidgetSlotSummary,
 } from "@/features/widgets/widget-service";
 
@@ -72,10 +72,8 @@ export default function SettingsScreen() {
 
   const refreshWidgetStatus = useCallback(async () => {
     try {
-      const [slots, placedSlots] = await Promise.all([
-        listWidgetSlots(),
-        Promise.resolve(syncPlacedSlots()),
-      ]);
+      const placedSlots = await reconcileWidgetPlacements();
+      const slots = await listWidgetSlots();
       setWidgetSlots(slots);
       setPlacedWidgetSlots(new Set(placedSlots));
     } catch (caught) {

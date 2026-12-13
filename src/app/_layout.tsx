@@ -15,8 +15,8 @@ import {
 import {
   getWidgetSlotTarget,
   MAX_WIDGET_SLOTS,
+  reconcileWidgetPlacements,
   refreshWidgets,
-  syncPlacedSlots,
 } from "@/features/widgets/widget-service";
 import { addWidgetInteractionListener } from "@/features/widgets/widget-bridge";
 
@@ -35,11 +35,12 @@ export default function RootLayout() {
       });
     };
     const syncWidgets = async () => {
-      await Promise.all([refreshWidgets(), Promise.resolve(syncPlacedSlots())]).catch(
-        (error) => {
-          console.error("Could not refresh home screen widgets.", error);
-        },
-      );
+      try {
+        await reconcileWidgetPlacements();
+        await refreshWidgets();
+      } catch (error) {
+        console.error("Could not refresh home screen widgets.", error);
+      }
     };
     const sync = async () => {
       await syncReminders();

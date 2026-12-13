@@ -42,9 +42,8 @@ import {
   addWidgetTarget,
   isPinSupported,
   listWidgetSlots,
+  reconcileWidgetPlacements,
   requestPin,
-  removeWidgetTarget,
-  syncPlacedSlots,
   WidgetSlotsFullError,
 } from "@/features/widgets/widget-service";
 
@@ -98,11 +97,11 @@ export default function ActivitiesScreen() {
 
   const refresh = useCallback(async () => {
     try {
-      const [rows, db, widgetSlots, placedSlots] = await Promise.all([
+      const placedSlots = await reconcileWidgetPlacements();
+      const [rows, db, widgetSlots] = await Promise.all([
         listActivities(),
         getDatabase(),
         listWidgetSlots(),
-        Promise.resolve(syncPlacedSlots()),
       ]);
       const streakRows = await db.getAllAsync<{
         activity_id: string;
@@ -213,25 +212,29 @@ export default function ActivitiesScreen() {
     setError("");
     try {
       const assignedSlot = widgetSlotByActivity.get(item.id);
-      if (alreadyAdded && assignedSlot && placedWidgetSlots.has(assignedSlot)) {
-        await removeWidgetTarget("activity", item.id);
-      } else {
-        const assignment = await addWidgetTarget("activity", item.id);
-        closeActivityMenu();
-        if (assignment.isNewAssignment && assignment.slotWasPlaced) {
-          ToastAndroid.show(
-            `Empty home screen widget filled with ${item.config?.name ?? "this activity"}.`,
-            ToastAndroid.SHORT,
-          );
-        } else if (
-          !isPinSupported() ||
-          !(await requestPin(assignment.slotIndex))
-        ) {
-          Alert.alert(
-            "Add widget manually",
-            `Commit Streak ${assignment.slotIndex} is assigned to ${item.config?.name ?? "this activity"}. Long-press your home screen, choose Widgets → Commit, then add Commit Streak ${assignment.slotIndex}.`,
-          );
-        }
+      if (
+        alreadyAdded &&
+        assignedSlot !== undefined &&
+        placedWidgetSlots.has(assignedSlot)
+      ) {
+        return;
+      }
+
+      const assignment = await addWidgetTarget("activity", item.id);
+      closeActivityMenu();
+      if (assignment.isNewAssignment && assignment.slotWasPlaced) {
+        ToastAndroid.show(
+          `Empty home screen widget filled with ${item.config?.name ?? "this activity"}.`,
+          ToastAndroid.SHORT,
+        );
+      } else if (
+        !isPinSupported() ||
+        !(await requestPin(assignment.slotIndex))
+      ) {
+        Alert.alert(
+          "Add widget manually",
+          `Commit Streak ${assignment.slotIndex} is assigned to ${item.config?.name ?? "this activity"}. Long-press your home screen, choose Widgets → Commit, then add Commit Streak ${assignment.slotIndex}.`,
+        );
       }
       closeActivityMenu();
       await refresh();
@@ -562,33 +565,37 @@ export default function ActivitiesScreen() {
                     {Platform.OS === "android" &&
                     (widgetActivityIds.has(item.id) ||
                       item.config?.status === "active") ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        className="flex-row items-center gap-3 rounded-xl px-3 py-2.5"
-                        onPress={() => void toggleWidget(item)}
-                      >
-                        <Flame
-                          size={18}
-                          color={
-                            widgetActivityIds.has(item.id)
-                              ? placedWidgetSlots.has(
-                                  widgetSlotByActivity.get(item.id) ?? -1,
-                                )
-                                ? "#F9A649"
-                                : "#FFB36B"
-                              : "#D8DCE5"
-                          }
-                        />
-                        <ThemedText type="small">
-                          {widgetActivityIds.has(item.id)
-                            ? placedWidgetSlots.has(
-                                widgetSlotByActivity.get(item.id) ?? -1,
-                              )
-                              ? "Remove from widget"
-                              : "Waiting to be added · Try again"
-                            : "Add to widget"}
-                        </ThemedText>
-                      </Pressable>
+                      widgetActivityIds.has(item.id) &&
+                      placedWidgetSlots.has(
+                        widgetSlotByActivity.get(item.id) ?? -1,
+                      ) ? (
+                        <View className="flex-row items-center gap-3 rounded-xl px-3 py-2.5">
+                          <Check size={18} color="#68E39B" />
+                          <ThemedText type="small">
+                            Already on home screen
+                          </ThemedText>
+                        </View>
+                      ) : (
+                        <Pressable
+                          accessibilityRole="button"
+                          className="flex-row items-center gap-3 rounded-xl px-3 py-2.5"
+                          onPress={() => void toggleWidget(item)}
+                        >
+                          <Flame
+                            size={18}
+                            color={
+                              widgetActivityIds.has(item.id)
+                                ? "#FFB36B"
+                                : "#D8DCE5"
+                            }
+                          />
+                          <ThemedText type="small">
+                            {widgetActivityIds.has(item.id)
+                              ? "Waiting to be added · Try again"
+                              : "Add to widget"}
+                          </ThemedText>
+                        </Pressable>
+                      )
                     ) : null}
                     {item.config?.status !== "archived" ? (
                       <Pressable

@@ -102,6 +102,6 @@ export async function requestPin(slot: number) {
   return (await loadWidgetPin()?.requestPin(slot)) ?? false;
 }
 
-export function getPlacedSlots() {
-  return loadWidgetPin()?.getPlacedSlots() ?? [];
+export function getPlacedSlots(): number[] | null {
+  return loadWidgetPin()?.getPlacedSlots() ?? null;
 }
