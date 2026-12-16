@@ -136,7 +136,8 @@ also add, edit, or remove custom notification text.
 
 An hourly interval is a suggested default, not a fixed requirement.
 
-Each reminder uses a randomly selected saved custom message as its body.
+Saved custom messages are used sequentially in their configured order, wrapping
+back to the first message after the last.
 When no custom messages exist, it uses a summary of today's progress. The
 notification title remains "Commit". Reminders repeat according to the
 configured interval. Dismissing a notification must not permanently disable

@@ -24,6 +24,7 @@ import {
   ScrollView,
   TextInput,
   ToastAndroid,
+  useWindowDimensions,
   View,
 } from "react-native";
 
@@ -72,6 +73,7 @@ export default function ActivitiesScreen() {
   const [filter, setFilter] = useState<ActivityFilter>("all");
   const [search, setSearch] = useState("");
   const [menuActivityId, setMenuActivityId] = useState<string | null>(null);
+  const [menuOpensUp, setMenuOpensUp] = useState(false);
   const menuBounds = useRef<{
     x: number;
     y: number;
@@ -79,6 +81,8 @@ export default function ActivitiesScreen() {
     height: number;
   } | null>(null);
   const menuRef = useRef<any>(null);
+  const menuTriggerRefs = useRef(new Map<string, any>());
+  const { height: windowHeight } = useWindowDimensions();
   const [widgetActivityIds, setWidgetActivityIds] = useState<Set<string>>(
     new Set(),
   );
@@ -522,10 +526,32 @@ export default function ActivitiesScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`More options for ${item.config?.name ?? "activity"}`}
                     className="h-10 w-8 items-center justify-center"
+                    ref={(node) => {
+                      if (node) menuTriggerRefs.current.set(item.id, node);
+                      else menuTriggerRefs.current.delete(item.id);
+                    }}
                     onPress={() => {
                       menuBounds.current = null;
-                      setMenuActivityId((current) =>
-                        current === item.id ? null : item.id,
+                      if (menuActivityId === item.id) {
+                        closeActivityMenu();
+                        return;
+                      }
+                      const trigger = menuTriggerRefs.current.get(item.id);
+                      if (!trigger) {
+                        setMenuOpensUp(false);
+                        setMenuActivityId(item.id);
+                        return;
+                      }
+                      trigger.measureInWindow(
+                        (
+                          _x: number,
+                          y: number,
+                          _width: number,
+                          height: number,
+                        ) => {
+                          setMenuOpensUp(y + height + 200 > windowHeight - 16);
+                          setMenuActivityId(item.id);
+                        },
                       );
                     }}
                   >
@@ -547,7 +573,14 @@ export default function ActivitiesScreen() {
                         },
                       );
                     }}
-                    className="absolute right-0 top-12 z-20 min-w-[154px] rounded-2xl border border-[#34363A] bg-[#222326] p-2"
+                    className={`absolute right-0 z-20 min-w-[154px] rounded-2xl border border-[#34363A] bg-[#222326] p-2 ${
+                      menuOpensUp ? "" : "top-12"
+                    }`}
+                    style={
+                      menuOpensUp
+                        ? { bottom: "100%", marginBottom: 8 }
+                        : undefined
+                    }
                   >
                     <Pressable
                       className="flex-row items-center gap-3 rounded-xl px-3 py-2.5"

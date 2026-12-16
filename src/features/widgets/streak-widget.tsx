@@ -90,8 +90,8 @@ function StreakWidget(props: WidgetStreakProps) {
       modifiers={[
         fillMaxSize(),
         background("#111314"),
-        cornerRadius(24),
-        paddingAll(16),
+        cornerRadius(props.wide ? 24 : 18),
+        paddingAll(props.wide ? 16 : 6),
       ]}
     >
       <Column modifiers={[fillMaxSize()]}>
@@ -99,14 +99,16 @@ function StreakWidget(props: WidgetStreakProps) {
           color="#9AA0A3"
           maxLines={1}
           overflow="ellipsis"
-          style={{ fontSize: 13 }}
+          style={{ fontSize: props.wide ? 13 : 9 }}
         >
           {props.empty ? "Commit" : title}
         </Text>
-        <Spacer modifiers={[size(1, 8)]} />
+        <Spacer modifiers={[size(1, props.wide ? 8 : 3)]} />
         {props.empty ? (
-          <Text color="#F4F6F5" style={{ fontSize: 15 }}>
-            Belum ada item. Buka Commit untuk memilih.
+          <Text color="#F4F6F5" style={{ fontSize: props.wide ? 15 : 10 }}>
+            {props.wide
+              ? "Belum ada item. Buka Commit untuk memilih."
+              : "Tap untuk memilih"}
           </Text>
         ) : props.wide && props.kind === "group" ? (
           <Row verticalAlignment="center">
@@ -160,7 +162,7 @@ function StreakWidget(props: WidgetStreakProps) {
               ) : null}
             </Column>
           </Row>
-        ) : (
+        ) : props.wide ? (
           <Row verticalAlignment="center">
             <Text color={iconColor} style={{ fontSize: 40 }}>
               {fireIsLit ? "🔥" : "♨"}
@@ -178,16 +180,38 @@ function StreakWidget(props: WidgetStreakProps) {
               </Text>
             </Column>
           </Row>
+        ) : (
+          <Row verticalAlignment="center">
+            <Text color={iconColor} style={{ fontSize: 20 }}>
+              {fireIsLit ? "🔥" : "♨"}
+            </Text>
+            <Spacer modifiers={[size(3, 1)]} />
+            <Text
+              color="#F4F6F5"
+              maxLines={1}
+              overflow="ellipsis"
+              style={{ fontSize: 19, fontWeight: "bold" }}
+            >
+              {props.currentStreak}
+            </Text>
+          </Row>
         )}
-        <Spacer modifiers={[size(1, 8)]} />
+        <Spacer modifiers={[size(1, props.wide ? 8 : 2)]} />
         {!props.empty && !(props.wide && props.kind === "group") ? (
           <Text
             color={stale ? "#7C8184" : statusColor}
             maxLines={1}
             overflow="ellipsis"
-            style={{ fontSize: 13, fontWeight: "bold" }}
+            style={{
+              fontSize: props.wide ? 13 : 8,
+              fontWeight: "bold",
+            }}
           >
-            {stale ? `Data terakhir · ${props.date}` : statusText}
+            {stale
+              ? props.wide
+                ? `Data terakhir · ${props.date}`
+                : "Data lama"
+              : statusText}
           </Text>
         ) : null}
       </Column>

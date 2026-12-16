@@ -66,8 +66,8 @@ Lihat `widget-design-preview.png`. Warna mengikuti branding.
 | Teks status | Mint `#6EE7B7` (selesai), oranye `#F9A649` (belum), abu `#7C8184` (libur/putus) |
 
 **Ukuran**
-- **2x2 (default):** nama, api + angka, teks status. Untuk Individual dan Group.
-- **4x2 (hasil dilebarkan):** untuk Group, di sisi kanan tampil daftar anggota dengan penanda selesai (✓) atau belum (○). Untuk Individual, tampil seperti 2x2 dengan ruang lebih lega.
+- **1x1 (default):** nama ringkas, api + angka streak, dan status pendek. Untuk Individual dan Group.
+- **4x2 (Wide):** untuk Group, di sisi kanan tampil daftar anggota dengan penanda selesai (✓) atau belum (○). Untuk Individual, tampil seperti 1x1 dengan ruang lebih lega.
 - Grup diberi label kecil "GRUP" di depan nama agar mudah dibedakan.
 
 **Ikon api**
@@ -81,7 +81,7 @@ Lihat `widget-design-preview.png`. Warna mengikuti branding.
 3. Pengguna menambahkan widget dengan nama slot tersebut. Widget menampilkan item yang dipilih.
 
 **Melepas dari widget**
-- Menu item berubah menjadi **"Remove from widget"**. Slot dikosongkan dan widget menampilkan keadaan kosong (lihat bagian 7).
+- Saat sudah dipasang, menu item menampilkan status informatif **"Already on home screen"**. Pengguna menghapus widget dari launcher; daftar Widget di Settings tetap dapat melepas konten dari slot.
 
 **Mengelola**
 - Pengaturan (Settings) memiliki daftar "Widget": slot, item yang terpasang, dan tombol lepas.
@@ -110,7 +110,7 @@ Lihat `widget-design-preview.png`. Warna mengikuti branding.
 Library resmi `expo-widgets` di Android **tidak mendukung konfigurasi per widget saat dipasang** (fitur itu hanya iOS) dan hanya punya `updateSnapshot`. Karena itu dipakai pendekatan slot:
 
 - `app.json` mendeklarasikan **N slot logis** (implementasi awal **N = 8**), dengan nama tampilan "Commit Streak 1" … "Commit Streak 8".
-- Setiap slot memiliki jenis widget 2x2 dan jenis 4x2 khusus (`Wide`) untuk grup. Keduanya membaca item yang sama dari slot; ini diperlukan karena `WidgetEnvironment` Android SDK 58 tidak menyediakan ukuran widget untuk mengubah layout secara responsif.
+- Setiap slot memiliki jenis widget 1x1 dan jenis 4x2 khusus (`Wide`) untuk grup. Keduanya membaca item yang sama dari slot; ini diperlukan karena `WidgetEnvironment` Android SDK 58 tidak menyediakan ukuran widget untuk mengubah layout secara responsif.
 - Setiap slot dapat diisi satu item (Individual atau Group) lewat "Add to widget".
 - Komponen widget yang sama dipakai semua jenis slot (props berbeda).
 
@@ -122,7 +122,7 @@ Library resmi `expo-widgets` di Android **tidak mendukung konfigurasi per widget
       "name": "StreakSlot1",
       "displayName": "Commit Streak 1",
       "description": "Streak kegiatan atau grup pilihanmu",
-      "android": { "targetCellWidth": 2, "targetCellHeight": 2, "resizeMode": "both" }
+      "android": { "minWidth": 48, "minHeight": 48, "targetCellWidth": 1, "targetCellHeight": 1, "resizeMode": "none" }
     }
     // ...ulangi sampai StreakSlot8
   ]
@@ -209,9 +209,9 @@ Letakkan pemanggilan ini di titik yang sama dengan `reconcileReminderSchedule()`
 
 ## 11. Rencana pengerjaan
 
-1. **Prototipe:** satu widget 2x2 dengan data tiruan, uji di development build.
+1. **Prototipe:** satu widget 1x1 dengan data tiruan, uji di development build.
 2. **Data:** tabel `widget_slots`, fungsi pengumpul data, `refreshWidgets()`.
 3. **UI app:** "Add to widget" dan "Remove from widget", daftar Widget di Settings.
-4. **Semua slot dan status:** layout 2x2 dan 4x2, aset api.
+4. **Semua slot dan status:** layout 1x1 dan 4x2, aset api.
 5. **Pengujian perangkat asli:** pergantian hari, reboot, baterai, undo, arsip.
 6. **Build:** karena perubahan bersifat native, kerjakan dalam **satu build** bersama perubahan native lain yang tertunda (hemat jatah build EAS).

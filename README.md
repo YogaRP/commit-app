@@ -60,9 +60,10 @@ versions.
 Android reminders use `expo-notifications` and a dedicated
 `commitment-reminders` channel. Settings let users enable reminders, choose a
 daily time window and interval, and add, edit, or remove custom notification
-text. Each reminder uses a randomly selected saved message as its body; when no
-custom messages exist, it uses a summary of today's completed activities. The
-title remains "Commit".
+text. Saved custom messages are used sequentially in their configured order,
+wrapping back to the first message after the last. When no custom messages
+exist, a summary of today's completed activities is used. The title remains
+"Commit".
 
 The app schedules one-off reminders for the current local day and reconciles
 them when it opens or returns to the foreground, after activity changes, after

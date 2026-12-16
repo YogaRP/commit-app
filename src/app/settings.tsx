@@ -405,8 +405,8 @@ export default function SettingsScreen() {
                 </ThemedText>
               </View>
               <ThemedText type="small" themeColor="textSecondary">
-                A random saved message is used for each reminder. Leave the list
-                empty to use a progress summary.
+                Saved messages are used in order for each reminder. Leave the
+                list empty to use a progress summary.
               </ThemedText>
             </View>
           </View>

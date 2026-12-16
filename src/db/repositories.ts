@@ -265,7 +265,7 @@ export const settingsRepository = {
   },
 
   async save(
-    settings: Omit<AppSettings, "id">,
+    settings: Omit<AppSettings, "id" | "reminder_message_index">,
     messages?: Array<Pick<NotificationMessage, "id" | "message">>,
   ): Promise<void> {
     const allReminders = await notificationMessageRepository.list();
@@ -296,18 +296,28 @@ export const settingsRepository = {
 
       if (messages) {
         await db.runAsync("DELETE FROM notification_messages");
-        for (const item of messages) {
+        for (const [position, item] of messages.entries()) {
           const message = item.message.trim();
           if (!message) continue;
           await db.runAsync(
-            "INSERT INTO notification_messages (id, message, created_at) VALUES (?, ?, ?)",
+            "INSERT INTO notification_messages (id, message, created_at, position) VALUES (?, ?, ?, ?)",
             item.id,
             message,
             new Date().toISOString(),
+            position,
           );
         }
       }
     });
+  },
+
+  async setNextReminderMessageIndex(index: number): Promise<void> {
+    const { getDatabase } = await import("./client");
+    const db = await getDatabase();
+    await db.runAsync(
+      "UPDATE app_settings SET reminder_message_index = ? WHERE id = 1",
+      index,
+    );
   },
 };
 
@@ -316,7 +326,7 @@ export const notificationMessageRepository = {
     const { getDatabase } = await import("./client");
     const db = await getDatabase();
     return db.getAllAsync<NotificationMessage>(
-      "SELECT id, message, created_at FROM notification_messages ORDER BY created_at, id",
+      "SELECT id, message, position, created_at FROM notification_messages ORDER BY position, created_at, id",
     );
   },
 };

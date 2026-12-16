@@ -203,7 +203,7 @@ Gabungkan dalam **satu build**: `expo-widgets`, modul `commit-widget-pin`, ikon 
 2. `widget-data.ts`: hitung props dari service streak yang sudah ada (jangan membuat logika streak baru).
 3. `widget-service.ts`: assign/release, `requestPin`, `syncPlacedSlots`, `refreshWidgets`.
 4. UI: menu "Add to widget" / "Menunggu dipasang" / "Remove from widget" di Activities dan Groups, plus daftar Widget di Settings.
-5. Komponen widget lengkap (empat status, 2x2, dan 4x2 untuk grup), aset api.
+5. Komponen widget lengkap (empat status, 1x1, dan 4x2 untuk grup), aset api.
 6. Panggilan `refreshWidgets()` di semua titik pada bagian 7.
 7. Pengujian perangkat asli: pergantian hari, reboot, hapus widget manual, undo, arsip, launcher berbeda.
 

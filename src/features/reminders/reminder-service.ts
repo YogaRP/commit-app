@@ -160,12 +160,19 @@ async function reconcileReminderScheduleOnce(): Promise<void> {
 
   const previousReminderIds = await getScheduledReminderIds();
   const scheduledIds: string[] = [];
+  let nextMessageIndex =
+    messages.length > 0
+      ? settings.reminder_message_index % messages.length
+      : 0;
   try {
     for (const date of times) {
       const message =
         messages.length > 0
-          ? messages[Math.floor(Math.random() * messages.length)].message
+          ? messages[nextMessageIndex].message
           : defaultMessage;
+      if (messages.length > 0) {
+        nextMessageIndex = (nextMessageIndex + 1) % messages.length;
+      }
       scheduledIds.push(
         await Notifications.scheduleNotificationAsync({
           content: {
@@ -201,6 +208,9 @@ async function reconcileReminderScheduleOnce(): Promise<void> {
   }
 
   await cancelReminderIds(previousReminderIds);
+  if (messages.length > 0) {
+    await settingsRepository.setNextReminderMessageIndex(nextMessageIndex);
+  }
 }
 
 export function reconcileReminderSchedule(): Promise<void> {

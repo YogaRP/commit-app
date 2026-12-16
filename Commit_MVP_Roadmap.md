@@ -437,8 +437,8 @@ actual scheduling and background limits.
     settings changes.
 -   [x] Handle no scheduled activities.
 -   [x] Handle notification permission revocation.
--   [x] Add, edit, and remove custom notification text; choose a saved
-    message randomly for each scheduled reminder.
+-   [x] Add, edit, and remove custom notification text; use saved messages
+    in order for scheduled reminders.
 -   [ ] Test app process termination and device reboot behavior.
 -   [ ] Test battery optimization and Do Not Disturb behavior.
 -   [ ] Investigate ongoing notification only after standard reminders
@@ -461,8 +461,8 @@ battery policies.
 -   User can configure reminder start, end, and interval.
 -   Reminders respect configured time boundaries.
 -   With no custom message configured, one summary notification reflects
-    current progress; otherwise, the body uses a randomly selected saved
-    message and the title remains "Commit".
+    current progress; otherwise, the body uses saved messages in order and
+    the title remains "Commit".
 -   Future reminders remain scheduled after a notification is dismissed,
     subject to Android behavior.
 -   Reminders stop when all scheduled activities are complete.

@@ -83,6 +83,7 @@ export type AppSettings = {
   reminder_start_time: string;
   reminder_end_time: string;
   reminder_interval_minutes: number;
+  reminder_message_index: number;
   timezone_id: string;
   updated_at: string;
 };
@@ -90,6 +91,7 @@ export type AppSettings = {
 export type NotificationMessage = {
   id: string;
   message: string;
+  position: number;
   created_at: string;
 };
 
