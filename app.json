@@ -52,7 +52,7 @@
               "name": "StreakSlot1",
               "displayName": "Commit Streak 1",
               "description": "Streak kegiatan atau grup pilihanmu",
-              "android": { "minWidth": 48, "minHeight": 48, "targetCellWidth": 1, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "android": { "minWidth": 110, "minHeight": 60, "targetCellWidth": 2, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
@@ -66,7 +66,7 @@
               "name": "StreakSlot2",
               "displayName": "Commit Streak 2",
               "description": "Streak kegiatan atau grup pilihanmu",
-              "android": { "minWidth": 48, "minHeight": 48, "targetCellWidth": 1, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "android": { "minWidth": 110, "minHeight": 60, "targetCellWidth": 2, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
@@ -80,7 +80,7 @@
               "name": "StreakSlot3",
               "displayName": "Commit Streak 3",
               "description": "Streak kegiatan atau grup pilihanmu",
-              "android": { "minWidth": 48, "minHeight": 48, "targetCellWidth": 1, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "android": { "minWidth": 110, "minHeight": 60, "targetCellWidth": 2, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
@@ -94,7 +94,7 @@
               "name": "StreakSlot4",
               "displayName": "Commit Streak 4",
               "description": "Streak kegiatan atau grup pilihanmu",
-              "android": { "minWidth": 48, "minHeight": 48, "targetCellWidth": 1, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "android": { "minWidth": 110, "minHeight": 60, "targetCellWidth": 2, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
@@ -108,7 +108,7 @@
               "name": "StreakSlot5",
               "displayName": "Commit Streak 5",
               "description": "Streak kegiatan atau grup pilihanmu",
-              "android": { "minWidth": 48, "minHeight": 48, "targetCellWidth": 1, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "android": { "minWidth": 110, "minHeight": 60, "targetCellWidth": 2, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
@@ -122,7 +122,7 @@
               "name": "StreakSlot6",
               "displayName": "Commit Streak 6",
               "description": "Streak kegiatan atau grup pilihanmu",
-              "android": { "minWidth": 48, "minHeight": 48, "targetCellWidth": 1, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "android": { "minWidth": 110, "minHeight": 60, "targetCellWidth": 2, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
@@ -136,7 +136,7 @@
               "name": "StreakSlot7",
               "displayName": "Commit Streak 7",
               "description": "Streak kegiatan atau grup pilihanmu",
-              "android": { "minWidth": 48, "minHeight": 48, "targetCellWidth": 1, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "android": { "minWidth": 110, "minHeight": 60, "targetCellWidth": 2, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
@@ -150,7 +150,7 @@
               "name": "StreakSlot8",
               "displayName": "Commit Streak 8",
               "description": "Streak kegiatan atau grup pilihanmu",
-              "android": { "minWidth": 48, "minHeight": 48, "targetCellWidth": 1, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "android": { "minWidth": 110, "minHeight": 60, "targetCellWidth": 2, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {

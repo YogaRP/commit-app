@@ -58,7 +58,7 @@ async function openDatabase(): Promise<SQLite.SQLiteDatabase> {
     });
   }
 
-  if (currentVersion < DATABASE_VERSION) {
+  if (currentVersion < 5) {
     await db.withTransactionAsync(async () => {
       await db.execAsync(migration005);
       await db.execAsync("PRAGMA user_version = 5;");

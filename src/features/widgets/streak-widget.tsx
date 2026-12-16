@@ -94,127 +94,156 @@ function StreakWidget(props: WidgetStreakProps) {
         paddingAll(props.wide ? 16 : 6),
       ]}
     >
-      <Column modifiers={[fillMaxSize()]}>
-        <Text
-          color="#9AA0A3"
-          maxLines={1}
-          overflow="ellipsis"
-          style={{ fontSize: props.wide ? 13 : 9 }}
-        >
-          {props.empty ? "Commit" : title}
-        </Text>
-        <Spacer modifiers={[size(1, props.wide ? 8 : 3)]} />
-        {props.empty ? (
-          <Text color="#F4F6F5" style={{ fontSize: props.wide ? 15 : 10 }}>
-            {props.wide
-              ? "Belum ada item. Buka Commit untuk memilih."
-              : "Tap untuk memilih"}
+      {props.wide ? (
+        <Column modifiers={[fillMaxSize()]}>
+          <Text
+            color="#9AA0A3"
+            maxLines={1}
+            overflow="ellipsis"
+            style={{ fontSize: 13 }}
+          >
+            {props.empty ? "Commit" : title}
           </Text>
-        ) : props.wide && props.kind === "group" ? (
-          <Row verticalAlignment="center">
-            <Column>
+          <Spacer modifiers={[size(1, 8)]} />
+          {props.empty ? (
+            <Text color="#F4F6F5" style={{ fontSize: 15 }}>
+              Belum ada item. Buka Commit untuk memilih.
+            </Text>
+          ) : props.kind === "group" ? (
+            <Row verticalAlignment="center">
+              <Column>
+                <Row verticalAlignment="center">
+                  <Text color={iconColor} style={{ fontSize: 32 }}>
+                    {fireIsLit ? "🔥" : "♨"}
+                  </Text>
+                  <Spacer modifiers={[size(8, 1)]} />
+                  <Column>
+                    <Text
+                      color="#F4F6F5"
+                      style={{ fontSize: 36, fontWeight: "bold" }}
+                    >
+                      {props.currentStreak}
+                    </Text>
+                    <Text color="#7C8184" style={{ fontSize: 12 }}>
+                      hari
+                    </Text>
+                  </Column>
+                </Row>
+                <Text
+                  color={stale ? "#7C8184" : statusColor}
+                  maxLines={1}
+                  overflow="ellipsis"
+                  style={{ fontSize: 12, fontWeight: "bold" }}
+                >
+                  {stale ? `Data terakhir · ${props.date}` : statusText}
+                </Text>
+              </Column>
+              <Box
+                modifiers={[width(1), fillMaxHeight(), background("#232628")]}
+              />
+              <Spacer modifiers={[size(12, 1)]} />
+              <Column>
+                {props.members?.slice(0, 4).map((member, index) => (
+                  <Text
+                    key={`${member.name}-${index}`}
+                    color={member.done ? "#6EE7B7" : "#9AA0A3"}
+                    maxLines={1}
+                    overflow="ellipsis"
+                    style={{ fontSize: 12 }}
+                  >
+                    {member.done ? "✓" : "○"} {member.name}
+                  </Text>
+                ))}
+                {props.members && props.members.length > 4 ? (
+                  <Text color="#7C8184" style={{ fontSize: 11 }}>
+                    +{props.members.length - 4} more
+                  </Text>
+                ) : null}
+              </Column>
+            </Row>
+          ) : (
+            <>
               <Row verticalAlignment="center">
-                <Text color={iconColor} style={{ fontSize: 32 }}>
+                <Text color={iconColor} style={{ fontSize: 40 }}>
                   {fireIsLit ? "🔥" : "♨"}
                 </Text>
-                <Spacer modifiers={[size(8, 1)]} />
+                <Spacer modifiers={[size(12, 1)]} />
                 <Column>
                   <Text
                     color="#F4F6F5"
-                    style={{ fontSize: 36, fontWeight: "bold" }}
+                    style={{ fontSize: 42, fontWeight: "bold" }}
                   >
                     {props.currentStreak}
                   </Text>
-                  <Text color="#7C8184" style={{ fontSize: 12 }}>
+                  <Text color="#7C8184" style={{ fontSize: 13 }}>
                     hari
                   </Text>
                 </Column>
               </Row>
+              <Spacer modifiers={[size(1, 8)]} />
               <Text
                 color={stale ? "#7C8184" : statusColor}
                 maxLines={1}
                 overflow="ellipsis"
-                style={{ fontSize: 12, fontWeight: "bold" }}
+                style={{ fontSize: 13, fontWeight: "bold" }}
               >
                 {stale ? `Data terakhir · ${props.date}` : statusText}
               </Text>
-            </Column>
-            <Box
-              modifiers={[width(1), fillMaxHeight(), background("#232628")]}
-            />
-            <Spacer modifiers={[size(12, 1)]} />
-            <Column>
-              {props.members?.slice(0, 4).map((member, index) => (
+            </>
+          )}
+        </Column>
+      ) : (
+        <Row modifiers={[fillMaxSize()]} verticalAlignment="center">
+          {props.empty ? (
+            <Text color="#68E39B" style={{ fontSize: 24 }}>
+              🔥
+            </Text>
+          ) : (
+            <Text color={iconColor} style={{ fontSize: 27 }}>
+              {fireIsLit ? "🔥" : "♨"}
+            </Text>
+          )}
+          {!props.empty ? (
+            <>
+              <Spacer modifiers={[size(6, 1)]} />
+              <Column>
                 <Text
-                  key={`${member.name}-${index}`}
-                  color={member.done ? "#6EE7B7" : "#9AA0A3"}
-                  maxLines={1}
-                  overflow="ellipsis"
-                  style={{ fontSize: 12 }}
+                  color="#F4F6F5"
+                  style={{ fontSize: 24, fontWeight: "bold" }}
                 >
-                  {member.done ? "✓" : "○"} {member.name}
+                  {props.currentStreak}
                 </Text>
-              ))}
-              {props.members && props.members.length > 4 ? (
-                <Text color="#7C8184" style={{ fontSize: 11 }}>
-                  +{props.members.length - 4} more
+                <Text color="#9AA0A3" style={{ fontSize: 9 }}>
+                  hari
                 </Text>
-              ) : null}
-            </Column>
-          </Row>
-        ) : props.wide ? (
-          <Row verticalAlignment="center">
-            <Text color={iconColor} style={{ fontSize: 40 }}>
-              {fireIsLit ? "🔥" : "♨"}
-            </Text>
-            <Spacer modifiers={[size(12, 1)]} />
-            <Column>
-              <Text
-                color="#F4F6F5"
-                style={{ fontSize: 42, fontWeight: "bold" }}
-              >
-                {props.currentStreak}
-              </Text>
-              <Text color="#7C8184" style={{ fontSize: 13 }}>
-                hari
-              </Text>
-            </Column>
-          </Row>
-        ) : (
-          <Row verticalAlignment="center">
-            <Text color={iconColor} style={{ fontSize: 20 }}>
-              {fireIsLit ? "🔥" : "♨"}
-            </Text>
-            <Spacer modifiers={[size(3, 1)]} />
+              </Column>
+            </>
+          ) : null}
+          <Spacer modifiers={[size(10, 1)]} />
+          <Column>
             <Text
-              color="#F4F6F5"
+              color={props.empty ? "#F4F6F5" : "#9AA0A3"}
               maxLines={1}
               overflow="ellipsis"
-              style={{ fontSize: 19, fontWeight: "bold" }}
+              style={{ fontSize: 12, fontWeight: props.empty ? "bold" : "normal" }}
             >
-              {props.currentStreak}
+              {props.empty ? "Commit" : title}
             </Text>
-          </Row>
-        )}
-        <Spacer modifiers={[size(1, props.wide ? 8 : 2)]} />
-        {!props.empty && !(props.wide && props.kind === "group") ? (
-          <Text
-            color={stale ? "#7C8184" : statusColor}
-            maxLines={1}
-            overflow="ellipsis"
-            style={{
-              fontSize: props.wide ? 13 : 8,
-              fontWeight: "bold",
-            }}
-          >
-            {stale
-              ? props.wide
-                ? `Data terakhir · ${props.date}`
-                : "Data lama"
-              : statusText}
-          </Text>
-        ) : null}
-      </Column>
+            <Text
+              color={props.empty || stale ? "#7C8184" : statusColor}
+              maxLines={1}
+              overflow="ellipsis"
+              style={{ fontSize: 8, fontWeight: "bold" }}
+            >
+              {props.empty
+                ? "Tap untuk memilih"
+                : stale
+                  ? "Data lama"
+                  : statusText}
+            </Text>
+          </Column>
+        </Row>
+      )}
     </TextButton>
   );
 }

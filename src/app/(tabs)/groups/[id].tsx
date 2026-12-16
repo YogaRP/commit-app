@@ -236,7 +236,7 @@ export default function EditGroupScreen() {
       ) {
         Alert.alert(
           "Add widget manually",
-          `Commit Streak ${assignment.slotIndex} is assigned to ${name || "this group"}. Long-press your home screen, choose Widgets → Commit, then add Commit Streak ${assignment.slotIndex} (1x1) or Commit Streak ${assignment.slotIndex} Wide (4x2).`,
+          `Commit Streak ${assignment.slotIndex} is assigned to ${name || "this group"}. Long-press your home screen, choose Widgets → Commit, then add Commit Streak ${assignment.slotIndex} (2x1) or Commit Streak ${assignment.slotIndex} Wide (4x2).`,
         );
       }
     } catch (caught) {
