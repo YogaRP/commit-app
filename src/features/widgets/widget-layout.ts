@@ -1,35 +1,28 @@
 export type WidgetLayout = "compact" | "wide";
 
 /**
- * Approximate number of characters that stay readable in the compact (2x2)
- * widget's single-line title at its 13sp title size. Titles longer than this
- * are recommended the Wide (4x2) widget instead.
+ * Groups use the Wide (4x2) layout so the member list stays visible.
+ * Individual activities use the Compact (2x2) layout; long titles are
+ * truncated with an ellipsis instead of switching to Wide.
  */
-export const COMPACT_TITLE_MAX_LENGTH = 13;
+export const DEFAULT_WIDGET_LAYOUT: WidgetLayout = "compact";
 
-export function widgetTitle(name: string, kind: "activity" | "group") {
-  return kind === "group" ? `GRUP · ${name}` : name;
-}
-
-/**
- * Android widget sizes are fixed per provider and cannot be changed at runtime
- * (`WidgetEnvironment` only exposes `colorScheme`). The app therefore requests
- * the variant whose size matches the title length when it asks the launcher to
- * pin the widget, and surfaces the recommendation in Settings.
- */
-export function recommendedWidgetLayout(
-  name: string,
+export function widgetLayoutForTarget(
   kind: "activity" | "group",
 ): WidgetLayout {
-  const length = widgetTitle(name, kind).length;
-  return length > COMPACT_TITLE_MAX_LENGTH ? "wide" : "compact";
+  return kind === "group" ? "wide" : DEFAULT_WIDGET_LAYOUT;
 }
 
-export function widgetLayoutLabel(layout: WidgetLayout) {
+export function widgetLayoutLabel(
+  layout: WidgetLayout = DEFAULT_WIDGET_LAYOUT,
+) {
   return layout === "wide" ? "Wide (4x2)" : "Compact (2x2)";
 }
 
-export function widgetPickerName(slotIndex: number, layout: WidgetLayout) {
+export function widgetPickerName(
+  slotIndex: number,
+  layout: WidgetLayout = DEFAULT_WIDGET_LAYOUT,
+) {
   return layout === "wide"
     ? `Commit Streak ${slotIndex} Wide (4x2)`
     : `Commit Streak ${slotIndex} (2x2)`;

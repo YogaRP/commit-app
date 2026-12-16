@@ -11,6 +11,7 @@ import {
   cornerRadius,
   fillMaxHeight,
   fillMaxSize,
+  fillMaxWidth,
   paddingAll,
   size,
   width,
@@ -102,6 +103,7 @@ function StreakWidget(props: WidgetStreakProps) {
             color="#9AA0A3"
             maxLines={1}
             overflow="ellipsis"
+            modifiers={[fillMaxWidth()]}
             style={{ fontSize: 13 }}
           >
             {props.empty ? "Commit" : title}
@@ -201,6 +203,7 @@ function StreakWidget(props: WidgetStreakProps) {
             color="#9AA0A3"
             maxLines={1}
             overflow="ellipsis"
+            modifiers={[fillMaxWidth()]}
             style={{ fontSize: 13 }}
           >
             {props.empty ? "Commit" : title}

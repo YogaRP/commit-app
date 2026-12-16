@@ -66,10 +66,10 @@ Lihat `widget-design-preview.png`. Warna mengikuti branding.
 | Teks status | Tanpa pil, tebal 13 sp: mint `#6EE7B7` (selesai), oranye `#F9A649` (belum), abu `#7C8184` (libur/putus/data lama) |
 
 **Ukuran**
-- **2x2 (Compact, default):** susunan vertikal seperti desain pertama: nama di atas, api + angka streak di tengah, teks status di bawah. Konten rata atas sehingga sisa ruang di bagian bawah dibiarkan kosong. Cocok untuk judul pendek (≤ 13 karakter termasuk label "GRUP · "), sehingga dua widget dapat berdampingan dan beberapa widget muat dalam satu layar.
-- **4x2 (Wide):** untuk judul panjang dan grup, di sisi kanan tampil daftar anggota dengan penanda selesai (✓) atau belum (○). Untuk individu tampil seperti Compact dengan ruang lebih lega.
-- **Pemilihan otomatis:** saat item ditambahkan, app menghitung panjang judul (`widgetTitle(name, kind)`). Jika melebihi 13 karakter, app meminta Android memasang varian `Wide`; jika tidak, varian Compact. Aturan ini juga ditampilkan di Settings per slot. Ukuran widget yang sudah terpasang **tidak dapat diubah dari kode** (Android hanya menyediakan `colorScheme`), jadi untuk berpindah varian pengguna melepas lalu menambahkan ulang widget.
-- Grup diberi label kecil "GRUP" di depan nama agar mudah dibedakan; karena label itu ikut dihitung, hampir semua grup memakai varian Wide.
+- **2x2 (Compact):** susunan vertikal seperti desain pertama: nama di atas, api + angka streak di tengah, teks status di bawah. Konten rata atas sehingga sisa ruang di bagian bawah dibiarkan kosong. Dipakai untuk widget kegiatan individu; judul yang panjang dipotong dengan elipsis.
+- **4x2 (Wide):** dipakai untuk widget grup; di sisi kanan tampil daftar anggota dengan penanda selesai (✓) atau belum (○).
+- **Pemilihan varian:** widget kegiatan selalu memakai varian Compact (2x2), sedangkan widget grup selalu memakai varian Wide (4x2). Ukuran widget yang sudah terpasang **tidak dapat diubah dari kode** (Android hanya menyediakan `colorScheme`), jadi untuk berpindah varian pengguna melepas lalu menambahkan ulang widget.
+- Grup tetap diberi label kecil "GRUP" di depan nama agar mudah dibedakan.
 
 **Ikon api**
 - Ikon api disiapkan sebagai aset gambar (nyala, padam, libur). Untuk prototipe boleh memakai emoji teks terlebih dahulu.
@@ -78,7 +78,7 @@ Lihat `widget-design-preview.png`. Warna mengikuti branding.
 
 **Menambah ke widget**
 1. Di Activities atau Groups, pengguna membuka menu item lalu memilih **"Add to widget"**.
-2. App menetapkan item ke **slot widget** yang kosong (lihat bagian 8), memilih varian dari panjang judul, lalu meminta Android memasangnya. Jika pin tidak didukung, app menampilkan petunjuk singkat: "Tekan lama home screen → Widgets → Commit → pilih *Commit Streak N (2x2)*" atau "*Commit Streak N Wide (4x2)*".
+2. App menetapkan item ke **slot widget** yang kosong (lihat bagian 8), memakai varian sesuai jenisnya (kegiatan → Compact 2x2, grup → Wide 4x2), lalu meminta Android memasangnya. Jika pin tidak didukung, app menampilkan petunjuk singkat: "Tekan lama home screen → Widgets → Commit → pilih *Commit Streak N (2x2)*" untuk kegiatan atau "*Commit Streak N Wide (4x2)*" untuk grup.
 3. Pengguna menambahkan widget dengan nama slot tersebut. Widget menampilkan item yang dipilih.
 
 **Melepas dari widget**
@@ -112,7 +112,7 @@ Library resmi `expo-widgets` di Android **tidak mendukung konfigurasi per widget
 
 - `app.json` mendeklarasikan **N slot logis** (implementasi awal **N = 8**), dengan nama tampilan "Commit Streak 1" … "Commit Streak 8".
 - Setiap slot memiliki jenis widget 2x2 (`StreakSlotN`) dan 4x2 (`StreakSlotNWide`). Keduanya membaca item yang sama dari slot; ini diperlukan karena `WidgetEnvironment` Android SDK 58 tidak menyediakan ukuran widget untuk mengubah layout secara responsif.
-- Saat "Add to widget", app memilih varian berdasarkan panjang judul (lihat bagian 5) lalu meminta Android pin varian tersebut (`requestPin(slot, wide)` di modul native lokal).
+- Saat "Add to widget", app meminta Android pin varian sesuai jenis item (`requestPin(slot, wide)` di modul native lokal): kegiatan memakai Compact (`wide = false`) dengan judul panjang dipotong elipsis, grup memakai Wide (`wide = true`) agar daftar anggota tampil.
 - Setiap slot dapat diisi satu item (Individual atau Group) lewat "Add to widget".
 - Komponen widget yang sama dipakai semua jenis slot (props berbeda).
 
@@ -180,7 +180,7 @@ Letakkan pemanggilan ini di titik yang sama dengan `reconcileReminderSchedule()`
 - Konstanta dan fungsi bantu harus dideklarasikan **di dalam** komponen widget (atau dikirim lewat props), bukan di level modul.
 - Hanya sebagian komponen Jetpack Compose yang didukung: `Box`, `Column`, `Row`, `Text`, `Image`, `LazyColumn`, `Spacer`, dan beberapa lainnya. Modifier terbatas (`background`, `cornerRadius`, `padding`, `fillMax*`, `size`, `width`, `height`, dll.).
 - Gambar harus ditulis ke `widgetsDirectory` dari app lalu dirujuk lewat path.
-- `environment` di Android SDK 58 hanya menyediakan `colorScheme`, bukan ukuran widget. Layout 4x2 karena itu didaftarkan sebagai jenis widget `Wide` terpisah, dan varian dipilih saat pin (tidak bisa diubah setelah widget terpasang).
+- `environment` di Android SDK 58 hanya menyediakan `colorScheme`, bukan ukuran widget. Layout 4x2 karena itu didaftarkan sebagai jenis widget `Wide` terpisah; widget kegiatan memakai Compact dan widget grup memakai Wide.
 - Tidak ada timeline di Android, hanya `updateSnapshot` dan `reload`.
 
 ## 9. Risiko dan pertanyaan terbuka
@@ -193,7 +193,7 @@ Letakkan pemanggilan ini di titik yang sama dengan `reconcileReminderSchedule()`
 | R4 | Apakah app dapat meminta Android "pin widget" otomatis dari tombol "Add to widget" | Belum diketahui apakah `expo-widgets` mengeksposnya; jika tidak, gunakan petunjuk manual |
 | R5 | Perilaku widget saat item diarsipkan | Putuskan satu perilaku (bagian 7) |
 | R6 | Baterai, reboot, dan pembatasan background | Uji di perangkat asli (sesuai catatan pengujian di dokumen proyek) |
-| R7 | Dukungan modifier dan gambar di Compose Android terbatas; ukuran widget tidak tersedia di environment SDK 58 | Jenis `Wide` terpisah dipakai untuk layout grup 4x2; verifikasi di perangkat |
+| R7 | Dukungan modifier dan gambar di Compose Android terbatas; ukuran widget tidak tersedia di environment SDK 58 | Jenis `Wide` terpisah dipakai untuk widget grup 4x2; widget kegiatan memakai Compact dengan judul panjang dipotong elipsis; verifikasi di perangkat |
 | R8 | Android tidak menyediakan deep link tap widget melalui API `expo-widgets` yang digunakan | Tombol widget dapat membuka item saat proses app aktif; membuka app dari proses mati memerlukan intent native tambahan |
 
 ## 10. Kriteria penerimaan

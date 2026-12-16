@@ -31,7 +31,7 @@ import { Screen } from "@/components/ui/screen";
 import { ThemedText } from "@/components/themed-text";
 import { listActivities } from "@/features/activities/activity-service";
 import {
-  recommendedWidgetLayout,
+  widgetLayoutForTarget,
   widgetPickerName,
 } from "@/features/widgets/widget-layout";
 import {
@@ -227,7 +227,7 @@ export default function EditGroupScreen() {
     setError("");
     try {
       const assignment = await addWidgetTarget("group", id);
-      const pinLayout = recommendedWidgetLayout(name, "group");
+      const pinLayout = widgetLayoutForTarget("group");
       const pickerName = widgetPickerName(assignment.slotIndex, pinLayout);
       setWidgetAdded(true);
       setWidgetSlotIndex(assignment.slotIndex);

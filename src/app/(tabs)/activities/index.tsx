@@ -39,10 +39,7 @@ import {
   listActivities,
 } from "@/features/activities/activity-service";
 import { reconcileReminderSchedule } from "@/features/reminders/reminder-service";
-import {
-  recommendedWidgetLayout,
-  widgetPickerName,
-} from "@/features/widgets/widget-layout";
+import { widgetPickerName } from "@/features/widgets/widget-layout";
 import {
   addWidgetTarget,
   isPinSupported,
@@ -229,11 +226,7 @@ export default function ActivitiesScreen() {
       }
 
       const assignment = await addWidgetTarget("activity", item.id);
-      const pinLayout = recommendedWidgetLayout(
-        item.config?.name ?? "",
-        "activity",
-      );
-      const pickerName = widgetPickerName(assignment.slotIndex, pinLayout);
+      const pickerName = widgetPickerName(assignment.slotIndex);
       closeActivityMenu();
       if (assignment.isNewAssignment && assignment.slotWasPlaced) {
         ToastAndroid.show(
@@ -242,7 +235,7 @@ export default function ActivitiesScreen() {
         );
       } else if (
         !isPinSupported() ||
-        !(await requestPin(assignment.slotIndex, pinLayout))
+        !(await requestPin(assignment.slotIndex))
       ) {
         Alert.alert(
           "Add widget manually",
