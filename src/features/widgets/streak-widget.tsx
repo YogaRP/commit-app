@@ -140,6 +140,7 @@ function StreakWidget(props: WidgetStreakProps) {
                   {statusLabel}
                 </Text>
               </Column>
+              <Spacer modifiers={[size(12, 1)]} />
               <Box
                 modifiers={[width(1), fillMaxHeight(), background("#232628")]}
               />
