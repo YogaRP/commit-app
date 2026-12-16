@@ -40,6 +40,10 @@ import {
 } from "@/features/activities/activity-service";
 import { reconcileReminderSchedule } from "@/features/reminders/reminder-service";
 import {
+  recommendedWidgetLayout,
+  widgetPickerName,
+} from "@/features/widgets/widget-layout";
+import {
   addWidgetTarget,
   isPinSupported,
   listWidgetSlots,
@@ -225,6 +229,11 @@ export default function ActivitiesScreen() {
       }
 
       const assignment = await addWidgetTarget("activity", item.id);
+      const pinLayout = recommendedWidgetLayout(
+        item.config?.name ?? "",
+        "activity",
+      );
+      const pickerName = widgetPickerName(assignment.slotIndex, pinLayout);
       closeActivityMenu();
       if (assignment.isNewAssignment && assignment.slotWasPlaced) {
         ToastAndroid.show(
@@ -233,11 +242,11 @@ export default function ActivitiesScreen() {
         );
       } else if (
         !isPinSupported() ||
-        !(await requestPin(assignment.slotIndex))
+        !(await requestPin(assignment.slotIndex, pinLayout))
       ) {
         Alert.alert(
           "Add widget manually",
-          `Commit Streak ${assignment.slotIndex} is assigned to ${item.config?.name ?? "this activity"}. Long-press your home screen, choose Widgets → Commit, then add Commit Streak ${assignment.slotIndex}.`,
+          `${pickerName} is assigned to ${item.config?.name ?? "this activity"}. Long-press your home screen, choose Widgets → Commit, then add ${pickerName}.`,
         );
       }
       closeActivityMenu();

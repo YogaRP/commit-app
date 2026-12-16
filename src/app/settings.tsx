@@ -41,6 +41,10 @@ import {
   removeWidgetTarget,
   type WidgetSlotSummary,
 } from "@/features/widgets/widget-service";
+import {
+  recommendedWidgetLayout,
+  widgetLayoutLabel,
+} from "@/features/widgets/widget-layout";
 
 type MessageDraft = Pick<NotificationMessage, "id" | "message">;
 
@@ -241,7 +245,9 @@ export default function SettingsScreen() {
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
                 Add an activity or group from its menu. Android will offer to
-                pin the widget directly. Groups also have a Wide (4x2) layout.
+                pin the widget directly. Short titles use the Compact (2x2)
+                widget; long titles and groups use the Wide (4x2) widget. To
+                switch size, remove and re-add the widget.
               </ThemedText>
             </View>
           </View>
@@ -260,7 +266,13 @@ export default function SettingsScreen() {
                     Commit Streak {slot.slot_index} · {slot.target_name}
                   </ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
-                    {slot.target_type === "group" ? "Group" : "Activity"}
+                    {slot.target_type === "group" ? "Group" : "Activity"} ·{" "}
+                    {widgetLayoutLabel(
+                      recommendedWidgetLayout(
+                        slot.target_name,
+                        slot.target_type,
+                      ),
+                    )}
                     {placedWidgetSlots.has(slot.slot_index)
                       ? " · On home screen"
                       : " · Waiting to be added"}

@@ -57,18 +57,22 @@ Lihat `widget-design-preview.png`. Warna mengikuti branding.
 
 | Elemen | Nilai |
 |---|---|
-| Latar widget | `#111314`, garis tepi `#232628`, sudut membulat besar |
-| Nama item | Abu `#9AA0A3`, 12–13 sp, satu baris, dipotong dengan elipsis |
-| Api nyala | Oranye `#F9A649` dengan inti lebih terang `#FFD58A` |
-| Api padam | Abu gelap `#2A2E30` |
-| Api libur | Abu kehijauan `#26332E` |
-| Angka streak | Putih, besar dan tebal, satuan "hari" di bawahnya |
-| Teks status | Mint `#6EE7B7` (selesai), oranye `#F9A649` (belum), abu `#7C8184` (libur/putus) |
+| Latar widget | `#151718`, sudut membulat besar |
+| Nama item | Putih `#F4F6F5`, 13 sp tebal, di baris paling atas, satu baris, dipotong dengan elipsis |
+| Api nyala | Emoji 🔥 (oranye `#F9A649` untuk glyph) |
+| Api padam | Abu `#7C8184` |
+| Api libur | Abu kehijauan `#5C6663` |
+| Angka streak | Putih, besar dan tebal (28–34 sp), satuan "hari" kecil di bawahnya |
+| Pil status (selesai) | Latar mint `#DDF6E9`, teks hijau gelap `#0B3223`, diawali "✓" |
+| Pil status (belum / putus) | Latar `#303436`, teks putih `#F4F6F5` |
+| Pil status (libur) | Latar `#262A2C`, teks abu `#AEB4B6` |
+| Pil status (kosong / data lama) | Latar `#232628`, teks abu `#8B9092` |
 
 **Ukuran**
-- **2x1 (default):** nama ringkas, api + angka streak, dan status dalam susunan horizontal agar dua widget dapat dipasang berdampingan. Untuk Individual dan Group.
-- **4x2 (Wide):** untuk Group, di sisi kanan tampil daftar anggota dengan penanda selesai (✓) atau belum (○). Untuk Individual, tampil seperti 2x1 dengan ruang lebih lega.
-- Grup diberi label kecil "GRUP" di depan nama agar mudah dibedakan.
+- **2x2 (Compact, default):** susunan vertikal mengikuti desain: nama di atas, api + angka streak di tengah, pil status di bawah. Cocok untuk judul pendek (≤ 13 karakter termasuk label "GRUP · "), sehingga dua widget dapat berdampingan dan beberapa widget muat dalam satu layar.
+- **4x2 (Wide):** untuk judul panjang dan grup, di sisi kanan tampil daftar anggota dengan penanda selesai (✓) atau belum (○); pil status tetap di bawah.
+- **Pemilihan otomatis:** saat item ditambahkan, app menghitung panjang judul (`widgetTitle(name, kind)`). Jika melebihi 13 karakter, app meminta Android memasang varian `Wide`; jika tidak, varian Compact. Aturan ini juga ditampilkan di Settings per slot. Ukuran widget yang sudah terpasang **tidak dapat diubah dari kode** (Android hanya menyediakan `colorScheme`), jadi untuk berpindah varian pengguna melepas lalu menambahkan ulang widget.
+- Grup diberi label kecil "GRUP" di depan nama agar mudah dibedakan; karena label itu ikut dihitung, hampir semua grup memakai varian Wide.
 
 **Ikon api**
 - Ikon api disiapkan sebagai aset gambar (nyala, padam, libur). Untuk prototipe boleh memakai emoji teks terlebih dahulu.
@@ -77,7 +81,7 @@ Lihat `widget-design-preview.png`. Warna mengikuti branding.
 
 **Menambah ke widget**
 1. Di Activities atau Groups, pengguna membuka menu item lalu memilih **"Add to widget"**.
-2. App menetapkan item ke **slot widget** yang kosong (lihat bagian 8) dan menampilkan petunjuk singkat: "Tekan lama home screen → Widgets → Commit → pilih *Commit Streak N*".
+2. App menetapkan item ke **slot widget** yang kosong (lihat bagian 8), memilih varian dari panjang judul, lalu meminta Android memasangnya. Jika pin tidak didukung, app menampilkan petunjuk singkat: "Tekan lama home screen → Widgets → Commit → pilih *Commit Streak N (2x2)*" atau "*Commit Streak N Wide (4x2)*".
 3. Pengguna menambahkan widget dengan nama slot tersebut. Widget menampilkan item yang dipilih.
 
 **Melepas dari widget**
@@ -110,7 +114,8 @@ Lihat `widget-design-preview.png`. Warna mengikuti branding.
 Library resmi `expo-widgets` di Android **tidak mendukung konfigurasi per widget saat dipasang** (fitur itu hanya iOS) dan hanya punya `updateSnapshot`. Karena itu dipakai pendekatan slot:
 
 - `app.json` mendeklarasikan **N slot logis** (implementasi awal **N = 8**), dengan nama tampilan "Commit Streak 1" … "Commit Streak 8".
-- Setiap slot memiliki jenis widget 2x1 dan jenis 4x2 khusus (`Wide`) untuk grup. Keduanya membaca item yang sama dari slot; ini diperlukan karena `WidgetEnvironment` Android SDK 58 tidak menyediakan ukuran widget untuk mengubah layout secara responsif.
+- Setiap slot memiliki jenis widget 2x2 (`StreakSlotN`) dan 4x2 (`StreakSlotNWide`). Keduanya membaca item yang sama dari slot; ini diperlukan karena `WidgetEnvironment` Android SDK 58 tidak menyediakan ukuran widget untuk mengubah layout secara responsif.
+- Saat "Add to widget", app memilih varian berdasarkan panjang judul (lihat bagian 5) lalu meminta Android pin varian tersebut (`requestPin(slot, wide)` di modul native lokal).
 - Setiap slot dapat diisi satu item (Individual atau Group) lewat "Add to widget".
 - Komponen widget yang sama dipakai semua jenis slot (props berbeda).
 
@@ -178,7 +183,7 @@ Letakkan pemanggilan ini di titik yang sama dengan `reconcileReminderSchedule()`
 - Konstanta dan fungsi bantu harus dideklarasikan **di dalam** komponen widget (atau dikirim lewat props), bukan di level modul.
 - Hanya sebagian komponen Jetpack Compose yang didukung: `Box`, `Column`, `Row`, `Text`, `Image`, `LazyColumn`, `Spacer`, dan beberapa lainnya. Modifier terbatas (`background`, `cornerRadius`, `padding`, `fillMax*`, `size`, `width`, `height`, dll.).
 - Gambar harus ditulis ke `widgetsDirectory` dari app lalu dirujuk lewat path.
-- `environment` di Android SDK 58 hanya menyediakan `colorScheme`, bukan ukuran widget. Layout 4x2 karena itu didaftarkan sebagai jenis widget `Wide` terpisah.
+- `environment` di Android SDK 58 hanya menyediakan `colorScheme`, bukan ukuran widget. Layout 4x2 karena itu didaftarkan sebagai jenis widget `Wide` terpisah, dan varian dipilih saat pin (tidak bisa diubah setelah widget terpasang).
 - Tidak ada timeline di Android, hanya `updateSnapshot` dan `reload`.
 
 ## 9. Risiko dan pertanyaan terbuka
@@ -209,9 +214,9 @@ Letakkan pemanggilan ini di titik yang sama dengan `reconcileReminderSchedule()`
 
 ## 11. Rencana pengerjaan
 
-1. **Prototipe:** satu widget 2x1 dengan data tiruan, uji di development build.
+1. **Prototipe:** satu widget 2x2 dengan data tiruan, uji di development build.
 2. **Data:** tabel `widget_slots`, fungsi pengumpul data, `refreshWidgets()`.
 3. **UI app:** "Add to widget" dan "Remove from widget", daftar Widget di Settings.
-4. **Semua slot dan status:** layout 2x1 dan 4x2, aset api.
+4. **Semua slot dan status:** layout 2x2 dan 4x2, aset api.
 5. **Pengujian perangkat asli:** pergantian hari, reboot, baterai, undo, arsip.
 6. **Build:** karena perubahan bersifat native, kerjakan dalam **satu build** bersama perubahan native lain yang tertunda (hemat jatah build EAS).

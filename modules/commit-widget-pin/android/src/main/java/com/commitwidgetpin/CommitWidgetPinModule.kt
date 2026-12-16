@@ -14,7 +14,7 @@ class CommitWidgetPinModule : Module() {
       AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported
     }
 
-    AsyncFunction("requestPin") { slot: Int ->
+    AsyncFunction("requestPin") { slot: Int, wide: Boolean ->
       require(slot in 1..8) { "Widget slot must be between 1 and 8." }
       val context = appContext.reactContext
         ?: throw IllegalStateException("React context is unavailable.")
@@ -22,9 +22,10 @@ class CommitWidgetPinModule : Module() {
       if (!manager.isRequestPinAppWidgetSupported) {
         false
       } else {
+        val variant = if (wide) "Wide" else ""
         val provider = ComponentName(
           context.packageName,
-          "${context.packageName}.StreakSlot${slot}Provider",
+          "${context.packageName}.StreakSlot${slot}${variant}Provider",
         )
         manager.requestPinAppWidget(provider, null, null)
       }

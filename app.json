@@ -50,114 +50,114 @@
           "widgets": [
             {
               "name": "StreakSlot1",
-              "displayName": "Commit Streak 1",
+              "displayName": "Commit Streak 1 (2x2)",
               "description": "Streak kegiatan atau grup pilihanmu",
-              "android": { "minWidth": 110, "minHeight": 60, "targetCellWidth": 2, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "android": { "minWidth": 110, "minHeight": 110, "targetCellWidth": 2, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
               "name": "StreakSlot1Wide",
               "displayName": "Commit Streak 1 Wide (4x2)",
-              "description": "Tampilan lebar dengan daftar anggota grup",
-              "android": { "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "description": "Untuk judul panjang dan daftar anggota grup",
+              "android": { "minWidth": 250, "minHeight": 110, "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
               "name": "StreakSlot2",
-              "displayName": "Commit Streak 2",
+              "displayName": "Commit Streak 2 (2x2)",
               "description": "Streak kegiatan atau grup pilihanmu",
-              "android": { "minWidth": 110, "minHeight": 60, "targetCellWidth": 2, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "android": { "minWidth": 110, "minHeight": 110, "targetCellWidth": 2, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
               "name": "StreakSlot2Wide",
               "displayName": "Commit Streak 2 Wide (4x2)",
-              "description": "Tampilan lebar dengan daftar anggota grup",
-              "android": { "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "description": "Untuk judul panjang dan daftar anggota grup",
+              "android": { "minWidth": 250, "minHeight": 110, "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
               "name": "StreakSlot3",
-              "displayName": "Commit Streak 3",
+              "displayName": "Commit Streak 3 (2x2)",
               "description": "Streak kegiatan atau grup pilihanmu",
-              "android": { "minWidth": 110, "minHeight": 60, "targetCellWidth": 2, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "android": { "minWidth": 110, "minHeight": 110, "targetCellWidth": 2, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
               "name": "StreakSlot3Wide",
               "displayName": "Commit Streak 3 Wide (4x2)",
-              "description": "Tampilan lebar dengan daftar anggota grup",
-              "android": { "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "description": "Untuk judul panjang dan daftar anggota grup",
+              "android": { "minWidth": 250, "minHeight": 110, "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
               "name": "StreakSlot4",
-              "displayName": "Commit Streak 4",
+              "displayName": "Commit Streak 4 (2x2)",
               "description": "Streak kegiatan atau grup pilihanmu",
-              "android": { "minWidth": 110, "minHeight": 60, "targetCellWidth": 2, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "android": { "minWidth": 110, "minHeight": 110, "targetCellWidth": 2, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
               "name": "StreakSlot4Wide",
               "displayName": "Commit Streak 4 Wide (4x2)",
-              "description": "Tampilan lebar dengan daftar anggota grup",
-              "android": { "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "description": "Untuk judul panjang dan daftar anggota grup",
+              "android": { "minWidth": 250, "minHeight": 110, "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
               "name": "StreakSlot5",
-              "displayName": "Commit Streak 5",
+              "displayName": "Commit Streak 5 (2x2)",
               "description": "Streak kegiatan atau grup pilihanmu",
-              "android": { "minWidth": 110, "minHeight": 60, "targetCellWidth": 2, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "android": { "minWidth": 110, "minHeight": 110, "targetCellWidth": 2, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
               "name": "StreakSlot5Wide",
               "displayName": "Commit Streak 5 Wide (4x2)",
-              "description": "Tampilan lebar dengan daftar anggota grup",
-              "android": { "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "description": "Untuk judul panjang dan daftar anggota grup",
+              "android": { "minWidth": 250, "minHeight": 110, "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
               "name": "StreakSlot6",
-              "displayName": "Commit Streak 6",
+              "displayName": "Commit Streak 6 (2x2)",
               "description": "Streak kegiatan atau grup pilihanmu",
-              "android": { "minWidth": 110, "minHeight": 60, "targetCellWidth": 2, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "android": { "minWidth": 110, "minHeight": 110, "targetCellWidth": 2, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
               "name": "StreakSlot6Wide",
               "displayName": "Commit Streak 6 Wide (4x2)",
-              "description": "Tampilan lebar dengan daftar anggota grup",
-              "android": { "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "description": "Untuk judul panjang dan daftar anggota grup",
+              "android": { "minWidth": 250, "minHeight": 110, "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
               "name": "StreakSlot7",
-              "displayName": "Commit Streak 7",
+              "displayName": "Commit Streak 7 (2x2)",
               "description": "Streak kegiatan atau grup pilihanmu",
-              "android": { "minWidth": 110, "minHeight": 60, "targetCellWidth": 2, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "android": { "minWidth": 110, "minHeight": 110, "targetCellWidth": 2, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
               "name": "StreakSlot7Wide",
               "displayName": "Commit Streak 7 Wide (4x2)",
-              "description": "Tampilan lebar dengan daftar anggota grup",
-              "android": { "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "description": "Untuk judul panjang dan daftar anggota grup",
+              "android": { "minWidth": 250, "minHeight": 110, "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
               "name": "StreakSlot8",
-              "displayName": "Commit Streak 8",
+              "displayName": "Commit Streak 8 (2x2)",
               "description": "Streak kegiatan atau grup pilihanmu",
-              "android": { "minWidth": 110, "minHeight": 60, "targetCellWidth": 2, "targetCellHeight": 1, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "android": { "minWidth": 110, "minHeight": 110, "targetCellWidth": 2, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             },
             {
               "name": "StreakSlot8Wide",
               "displayName": "Commit Streak 8 Wide (4x2)",
-              "description": "Tampilan lebar dengan daftar anggota grup",
-              "android": { "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
+              "description": "Untuk judul panjang dan daftar anggota grup",
+              "android": { "minWidth": 250, "minHeight": 110, "targetCellWidth": 4, "targetCellHeight": 2, "resizeMode": "none", "initialLayout": "./src/features/widgets/streak-widget.tsx" },
               "ios": null
             }
           ]

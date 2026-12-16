@@ -31,6 +31,10 @@ import { Screen } from "@/components/ui/screen";
 import { ThemedText } from "@/components/themed-text";
 import { listActivities } from "@/features/activities/activity-service";
 import {
+  recommendedWidgetLayout,
+  widgetPickerName,
+} from "@/features/widgets/widget-layout";
+import {
   addWidgetTarget,
   isPinSupported,
   listWidgetSlots,
@@ -223,6 +227,8 @@ export default function EditGroupScreen() {
     setError("");
     try {
       const assignment = await addWidgetTarget("group", id);
+      const pinLayout = recommendedWidgetLayout(name, "group");
+      const pickerName = widgetPickerName(assignment.slotIndex, pinLayout);
       setWidgetAdded(true);
       setWidgetSlotIndex(assignment.slotIndex);
       if (assignment.isNewAssignment && assignment.slotWasPlaced) {
@@ -232,11 +238,11 @@ export default function EditGroupScreen() {
         );
       } else if (
         !isPinSupported() ||
-        !(await requestPin(assignment.slotIndex))
+        !(await requestPin(assignment.slotIndex, pinLayout))
       ) {
         Alert.alert(
           "Add widget manually",
-          `Commit Streak ${assignment.slotIndex} is assigned to ${name || "this group"}. Long-press your home screen, choose Widgets → Commit, then add Commit Streak ${assignment.slotIndex} (2x1) or Commit Streak ${assignment.slotIndex} Wide (4x2).`,
+          `${pickerName} is assigned to ${name || "this group"}. Long-press your home screen, choose Widgets → Commit, then add ${pickerName}.`,
         );
       }
     } catch (caught) {

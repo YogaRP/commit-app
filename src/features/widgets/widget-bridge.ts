@@ -26,7 +26,7 @@ type ExpoWidgetsApi = {
 
 type WidgetPinApi = {
   isPinSupported(): boolean;
-  requestPin(slot: number): Promise<boolean>;
+  requestPin(slot: number, wide?: boolean): Promise<boolean>;
   getPlacedSlots(): number[];
 };
 
@@ -98,8 +98,8 @@ export function isPinSupported() {
   return loadWidgetPin()?.isPinSupported() ?? false;
 }
 
-export async function requestPin(slot: number) {
-  return (await loadWidgetPin()?.requestPin(slot)) ?? false;
+export async function requestPin(slot: number, wide = false) {
+  return (await loadWidgetPin()?.requestPin(slot, wide)) ?? false;
 }
 
 export function getPlacedSlots(): number[] | null {

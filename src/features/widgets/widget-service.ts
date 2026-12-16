@@ -14,6 +14,7 @@ import {
   updateWidgetSnapshot,
 } from "./widget-bridge";
 import type { WidgetStreakProps } from "./streak-widget";
+import type { WidgetLayout } from "./widget-layout";
 
 export const MAX_WIDGET_SLOTS = 8;
 
@@ -434,9 +435,9 @@ export function isPinSupported() {
   return Platform.OS === "android" && isPinRequestSupported();
 }
 
-export function requestPin(slotIndex: number) {
+export function requestPin(slotIndex: number, layout: WidgetLayout = "compact") {
   if (Platform.OS !== "android") return Promise.resolve(false);
-  return requestWidgetPin(slotIndex);
+  return requestWidgetPin(slotIndex, layout === "wide");
 }
 
 export function syncPlacedSlots(): number[] {
