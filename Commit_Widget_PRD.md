@@ -57,20 +57,17 @@ Lihat `widget-design-preview.png`. Warna mengikuti branding.
 
 | Elemen | Nilai |
 |---|---|
-| Latar widget | `#151718`, sudut membulat besar |
-| Nama item | Putih `#F4F6F5`, 13 sp tebal, di baris paling atas, satu baris, dipotong dengan elipsis |
+| Latar widget | `#111314`, sudut membulat besar |
+| Nama item | Abu `#9AA0A3`, 13 sp, di baris paling atas, satu baris, dipotong dengan elipsis |
 | Api nyala | Emoji 🔥 (oranye `#F9A649` untuk glyph) |
 | Api padam | Abu `#7C8184` |
-| Api libur | Abu kehijauan `#5C6663` |
-| Angka streak | Putih, besar dan tebal (28–34 sp), satuan "hari" kecil di bawahnya |
-| Pil status (selesai) | Latar mint `#DDF6E9`, teks hijau gelap `#0B3223`, diawali "✓" |
-| Pil status (belum / putus) | Latar `#303436`, teks putih `#F4F6F5` |
-| Pil status (libur) | Latar `#262A2C`, teks abu `#AEB4B6` |
-| Pil status (kosong / data lama) | Latar `#232628`, teks abu `#8B9092` |
+| Api libur | Abu kehijauan `#3E4A44` |
+| Angka streak | Putih, besar dan tebal (36–42 sp), satuan "hari" kecil di bawahnya |
+| Teks status | Tanpa pil, tebal 13 sp: mint `#6EE7B7` (selesai), oranye `#F9A649` (belum), abu `#7C8184` (libur/putus/data lama) |
 
 **Ukuran**
-- **2x2 (Compact, default):** susunan vertikal mengikuti desain: nama di atas, api + angka streak di tengah, pil status di bawah. Cocok untuk judul pendek (≤ 13 karakter termasuk label "GRUP · "), sehingga dua widget dapat berdampingan dan beberapa widget muat dalam satu layar.
-- **4x2 (Wide):** untuk judul panjang dan grup, di sisi kanan tampil daftar anggota dengan penanda selesai (✓) atau belum (○); pil status tetap di bawah.
+- **2x2 (Compact, default):** susunan vertikal seperti desain pertama: nama di atas, api + angka streak di tengah, teks status di bawah. Konten rata atas sehingga sisa ruang di bagian bawah dibiarkan kosong. Cocok untuk judul pendek (≤ 13 karakter termasuk label "GRUP · "), sehingga dua widget dapat berdampingan dan beberapa widget muat dalam satu layar.
+- **4x2 (Wide):** untuk judul panjang dan grup, di sisi kanan tampil daftar anggota dengan penanda selesai (✓) atau belum (○). Untuk individu tampil seperti Compact dengan ruang lebih lega.
 - **Pemilihan otomatis:** saat item ditambahkan, app menghitung panjang judul (`widgetTitle(name, kind)`). Jika melebihi 13 karakter, app meminta Android memasang varian `Wide`; jika tidak, varian Compact. Aturan ini juga ditampilkan di Settings per slot. Ukuran widget yang sudah terpasang **tidak dapat diubah dari kode** (Android hanya menyediakan `colorScheme`), jadi untuk berpindah varian pengguna melepas lalu menambahkan ulang widget.
 - Grup diberi label kecil "GRUP" di depan nama agar mudah dibedakan; karena label itu ikut dihitung, hampir semua grup memakai varian Wide.
 

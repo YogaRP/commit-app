@@ -11,8 +11,6 @@ import {
   cornerRadius,
   fillMaxHeight,
   fillMaxSize,
-  fillMaxWidth,
-  padding,
   paddingAll,
   size,
   width,
@@ -62,8 +60,14 @@ function StreakWidget(props: WidgetStreakProps) {
   const flameColor = fireIsLit
     ? "#F9A649"
     : props.state === "rest"
-      ? "#5C6663"
+      ? "#3E4A44"
       : "#7C8184";
+  const statusColor =
+    props.state === "done"
+      ? "#6EE7B7"
+      : props.state === "pending"
+        ? "#F9A649"
+        : "#7C8184";
   const statusText =
     props.availability === "archived"
       ? "Item diarsipkan"
@@ -80,192 +84,160 @@ function StreakWidget(props: WidgetStreakProps) {
               : props.state === "rest"
                 ? "Hari libur · aman"
                 : "Mulai lagi hari ini";
-  const statusLabel = props.empty
-    ? "Tap untuk memilih"
-    : stale
-      ? `Data ${props.date}`
-      : props.state === "done"
-        ? `✓ ${statusText}`
-        : statusText;
-  const pillBackground =
-    props.empty || stale
-      ? "#232628"
-      : props.state === "done"
-        ? "#DDF6E9"
-        : props.state === "rest"
-          ? "#262A2C"
-          : "#303436";
-  const pillTextColor = props.empty
-    ? "#9AA0A3"
-    : stale
-      ? "#8B9092"
-      : props.state === "done"
-        ? "#0B3223"
-        : props.state === "rest"
-          ? "#AEB4B6"
-          : "#F4F6F5";
+  const statusLabel = stale ? `Data terakhir · ${props.date}` : statusText;
 
   return (
     <TextButton
       onClick={() => ({ ...props })}
       modifiers={[
         fillMaxSize(),
-        background("#151718"),
-        cornerRadius(props.wide ? 26 : 22),
-        paddingAll(props.wide ? 14 : 10),
+        background("#111314"),
+        cornerRadius(props.wide ? 24 : 22),
+        paddingAll(props.wide ? 16 : 12),
       ]}
     >
       {props.wide ? (
-        <Column modifiers={[fillMaxSize()]} verticalArrangement="spaceBetween">
+        <Column modifiers={[fillMaxSize()]}>
           <Text
-            color="#F4F6F5"
+            color="#9AA0A3"
             maxLines={1}
             overflow="ellipsis"
-            style={{ fontSize: 14, fontWeight: "bold" }}
+            style={{ fontSize: 13 }}
           >
             {props.empty ? "Commit" : title}
           </Text>
+          <Spacer modifiers={[size(1, 8)]} />
           {props.empty ? (
-            <Text color="#9AA0A3" style={{ fontSize: 13 }}>
+            <Text color="#F4F6F5" style={{ fontSize: 15 }}>
               Belum ada item. Buka Commit untuk memilih.
             </Text>
           ) : props.kind === "group" ? (
             <Row verticalAlignment="center">
-              <Row
-                verticalAlignment="center"
-                horizontalArrangement={{ spacedBy: 10 }}
-              >
-                <Text color={flameColor} style={{ fontSize: 30 }}>
-                  {flameGlyph}
+              <Column>
+                <Row verticalAlignment="center">
+                  <Text color={flameColor} style={{ fontSize: 32 }}>
+                    {flameGlyph}
+                  </Text>
+                  <Spacer modifiers={[size(8, 1)]} />
+                  <Column>
+                    <Text
+                      color="#F4F6F5"
+                      style={{ fontSize: 36, fontWeight: "bold" }}
+                    >
+                      {props.currentStreak}
+                    </Text>
+                    <Text color="#7C8184" style={{ fontSize: 12 }}>
+                      hari
+                    </Text>
+                  </Column>
+                </Row>
+                <Text
+                  color={stale ? "#7C8184" : statusColor}
+                  maxLines={1}
+                  overflow="ellipsis"
+                  style={{ fontSize: 12, fontWeight: "bold" }}
+                >
+                  {statusLabel}
                 </Text>
-                <Column>
-                  <Text
-                    color="#F4F6F5"
-                    style={{ fontSize: 32, fontWeight: "bold" }}
-                  >
-                    {props.currentStreak}
-                  </Text>
-                  <Text color="#9AA0A3" style={{ fontSize: 11 }}>
-                    hari
-                  </Text>
-                </Column>
-              </Row>
-              <Spacer modifiers={[size(12, 1)]} />
+              </Column>
               <Box
-                modifiers={[width(1), fillMaxHeight(), background("#24282A")]}
+                modifiers={[width(1), fillMaxHeight(), background("#232628")]}
               />
               <Spacer modifiers={[size(12, 1)]} />
               <Column>
-                {props.members?.slice(0, 3).map((member, index) => (
+                {props.members?.slice(0, 4).map((member, index) => (
                   <Text
                     key={`${member.name}-${index}`}
                     color={member.done ? "#6EE7B7" : "#9AA0A3"}
                     maxLines={1}
                     overflow="ellipsis"
-                    style={{ fontSize: 11 }}
+                    style={{ fontSize: 12 }}
                   >
                     {member.done ? "✓" : "○"} {member.name}
                   </Text>
                 ))}
-                {props.members && props.members.length > 3 ? (
-                  <Text color="#7C8184" style={{ fontSize: 10 }}>
-                    +{props.members.length - 3} lain
+                {props.members && props.members.length > 4 ? (
+                  <Text color="#7C8184" style={{ fontSize: 11 }}>
+                    +{props.members.length - 4} more
                   </Text>
                 ) : null}
               </Column>
             </Row>
           ) : (
-            <Row
-              verticalAlignment="center"
-              horizontalArrangement={{ spacedBy: 10 }}
-            >
-              <Text color={flameColor} style={{ fontSize: 34 }}>
-                {flameGlyph}
+            <>
+              <Row verticalAlignment="center">
+                <Text color={flameColor} style={{ fontSize: 40 }}>
+                  {flameGlyph}
+                </Text>
+                <Spacer modifiers={[size(12, 1)]} />
+                <Column>
+                  <Text
+                    color="#F4F6F5"
+                    style={{ fontSize: 42, fontWeight: "bold" }}
+                  >
+                    {props.currentStreak}
+                  </Text>
+                  <Text color="#7C8184" style={{ fontSize: 13 }}>
+                    hari
+                  </Text>
+                </Column>
+              </Row>
+              <Spacer modifiers={[size(1, 8)]} />
+              <Text
+                color={stale ? "#7C8184" : statusColor}
+                maxLines={1}
+                overflow="ellipsis"
+                style={{ fontSize: 13, fontWeight: "bold" }}
+              >
+                {statusLabel}
               </Text>
-              <Column>
-                <Text
-                  color="#F4F6F5"
-                  style={{ fontSize: 34, fontWeight: "bold" }}
-                >
-                  {props.currentStreak}
-                </Text>
-                <Text color="#9AA0A3" style={{ fontSize: 11 }}>
-                  hari
-                </Text>
-              </Column>
-            </Row>
+            </>
           )}
-          <Box
-            modifiers={[
-              fillMaxWidth(),
-              background(pillBackground),
-              cornerRadius(11),
-              padding(8, 4, 8, 4),
-            ]}
-            contentAlignment="center"
-          >
-            <Text
-              color={pillTextColor}
-              maxLines={1}
-              overflow="ellipsis"
-              style={{ fontSize: 10, fontWeight: "bold", textAlign: "center" }}
-            >
-              {statusLabel}
-            </Text>
-          </Box>
         </Column>
       ) : (
-        <Column modifiers={[fillMaxSize()]} verticalArrangement="spaceBetween">
+        <Column modifiers={[fillMaxSize()]}>
           <Text
-            color="#F4F6F5"
+            color="#9AA0A3"
             maxLines={1}
             overflow="ellipsis"
-            style={{ fontSize: 13, fontWeight: "bold" }}
+            style={{ fontSize: 13 }}
           >
             {props.empty ? "Commit" : title}
           </Text>
-          <Row
-            verticalAlignment="center"
-            horizontalArrangement={{ spacedBy: 8 }}
-          >
+          <Spacer modifiers={[size(1, 8)]} />
+          <Row verticalAlignment="center">
             <Text
               color={props.empty ? "#68E39B" : flameColor}
-              style={{ fontSize: 32 }}
+              style={{ fontSize: 34 }}
             >
               {props.empty ? "🔥" : flameGlyph}
             </Text>
             {props.empty ? null : (
-              <Column>
-                <Text
-                  color="#F4F6F5"
-                  style={{ fontSize: 28, fontWeight: "bold" }}
-                >
-                  {props.currentStreak}
-                </Text>
-                <Text color="#9AA0A3" style={{ fontSize: 10 }}>
-                  hari
-                </Text>
-              </Column>
+              <>
+                <Spacer modifiers={[size(10, 1)]} />
+                <Column>
+                  <Text
+                    color="#F4F6F5"
+                    style={{ fontSize: 36, fontWeight: "bold" }}
+                  >
+                    {props.currentStreak}
+                  </Text>
+                  <Text color="#7C8184" style={{ fontSize: 12 }}>
+                    hari
+                  </Text>
+                </Column>
+              </>
             )}
           </Row>
-          <Box
-            modifiers={[
-              fillMaxWidth(),
-              background(pillBackground),
-              cornerRadius(10),
-              padding(6, 4, 6, 4),
-            ]}
-            contentAlignment="center"
+          <Spacer modifiers={[size(1, 8)]} />
+          <Text
+            color={props.empty || stale ? "#7C8184" : statusColor}
+            maxLines={1}
+            overflow="ellipsis"
+            style={{ fontSize: 12, fontWeight: "bold" }}
           >
-            <Text
-              color={pillTextColor}
-              maxLines={1}
-              overflow="ellipsis"
-              style={{ fontSize: 10, fontWeight: "bold", textAlign: "center" }}
-            >
-              {statusLabel}
-            </Text>
-          </Box>
+            {props.empty ? "Tap untuk memilih" : statusLabel}
+          </Text>
         </Column>
       )}
     </TextButton>
